@@ -4,18 +4,39 @@ Can one daily crossword keep a sports fan, an entertainment fan and a current
 affairs reader engaged? The creator targets **5 or 6 solves out of 8 for each
 reader**. The same three players evaluate every puzzle.
 
-## Development
+## Run the demo in under a minute
 
 Use Python 3.12 or newer and [uv](https://docs.astral.sh/uv/).
 
 ```sh
 uv sync --locked
-uv run crossword --help
-uv run pytest
+uv run crossword demo
+uv run crossword inspect outputs/demo/final-1.json
+uv run crossword inspect outputs/demo/final-1.json --reveal
+uv run crossword validate outputs/demo/final-*.json
+uv run pytest -q
 ```
+
+The demo uses fictional bulletins and a fixed word-overlap reader. It runs the
+real grid solver, scoring engine, learning loop and exports without any API keys.
+The three demo files are test data. Never submit them as news puzzles.
+
+## Run with real news
 
 Configuration goes in a local `.env` based on `.env.example`. Never commit
 API keys, raw articles or private assessment files.
+
+```sh
+# Once on a fresh clone. Fill both keys using your editor.
+cp -n .env.example .env
+# Use today's local date when submitting today.
+uv run crossword run --submission "$(date +%F)"
+```
+
+For a submission on day D, five training puzzles cover D−8 through D−4.
+The frozen creator then generates three puzzles from D−3 through D−1.
+Use a date whose news is available. Keep the three evaluation dates out of
+development. Use a fresh directory with `--output` for a new experiment.
 
 See the [acceptance criteria](specs/001-news-crossword/spec.md) for the
 puzzle rules, reader constraints and evaluation protocol.

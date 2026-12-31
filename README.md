@@ -27,3 +27,28 @@ Python indexes candidate letters, tries ranked crossing positions and backtracks
 when a placement blocks completion. A separate scan reconstructs all horizontal
 and vertical runs and checks numbering, spelling and connectivity. Try
 `uv run pytest tests/test_grid.py -q` for a focused check.
+
+## Who gets to see what?
+
+| Reader | Full articles | Stop after consecutive misses |
+| --- | --- | --- |
+| Sports fan | Sports | 3 |
+| Entertainment fan | Film, music and celebrities | 4 |
+| Current affairs fan | Politics, business and technology | 6 |
+
+Every other article appears as a headline. The reader ranks up to three guesses
+per clue in one fresh call per puzzle. The referee plays the most confident clue
+first, breaking ties by known letters. Confirmed crossings filter later guesses.
+An empty guess counts as a miss. The reader never receives the solution grid,
+article-to-clue links, scores, target or another reader's guesses.
+
+## Learning rule
+
+The score error is positive below five, zero at five or six and negative above
+six. Loss sums **absolute** errors, so a 3 and an 8 cannot cancel. Each score
+nudges the reader's topic priority. Misses by struggling readers and successes
+by overperforming readers also adjust clue wording by topic. Off-topic misses
+on body-only answers favour more headline answers. Off-topic successes on
+headline answers push the other way. Unplayed clues contribute no evidence.
+Updates use a gain of 0.08, a maximum change of 0.16 and bounds of 0.1–0.9.
+The policy guides placement and clue selection, so proportions are preferences.

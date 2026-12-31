@@ -4,11 +4,13 @@ Can one daily crossword keep a sports fan, an entertainment fan and a current
 affairs reader engaged? The creator targets **5 or 6 solves out of 8 for each
 reader**. The same three players evaluate every puzzle.
 
-## Run the demo in under a minute
+## Try it offline
 
 Use Python 3.12 or newer and [uv](https://docs.astral.sh/uv/).
 
 ```sh
+git clone https://github.com/Hritankar05/news-crossword-engine.git
+cd news-crossword-engine
 uv sync --locked
 uv run crossword demo
 uv run crossword inspect outputs/demo/final-1.json
@@ -19,16 +21,23 @@ uv run pytest -q
 
 The demo uses fictional bulletins and a fixed word-overlap reader. It runs the
 real grid solver, scoring engine, learning loop and exports without any API keys.
-The three demo files are test data. Never submit them as news puzzles.
+On the bundled fixture the adaptive creator scores 10 training penalty points
+against a baseline of 24. Seven of nine final plays are in range. These results
+test the mechanics only. Never submit demo files as news puzzles.
 
 ## Run with real news
 
-Configuration goes in a local `.env` based on `.env.example`. Never commit
-API keys, raw articles or private assessment files.
+Create a local `.env` from `.env.example`. Set `NVIDIA_API_KEY` from
+[NVIDIA Build](https://build.nvidia.com/settings/api-keys) and
+`WORLD_NEWS_API_KEY` from [World News API](https://worldnewsapi.com/).
+Keep the default model and endpoint for the documented setup. Environment
+variables override the file. Never commit keys or raw articles.
 
 ```sh
 # Once on a fresh clone. Fill both keys using your editor.
 cp -n .env.example .env
+# Test both keys on one story ten days ago. This uses provider quota.
+uv run crossword probe
 # Use today's local date when submitting today.
 uv run crossword run --submission "$(date +%F)"
 ```
@@ -37,6 +46,24 @@ For a submission on day D, five training puzzles cover D−8 through D−4.
 The frozen creator then generates three puzzles from D−3 through D−1.
 Use a date whose news is available. Keep the three evaluation dates out of
 development. Use a fresh directory with `--output` for a new experiment.
+
+### Check the three final files
+
+Set `DAY` to the same submission date used above. If you have the supplied
+checker, put it in the ignored `private/` directory. Only execute a checker you
+trust. Review the article URLs and the generated `report.md` before sharing.
+
+```sh
+DAY="$(date +%F)"
+RUN="outputs/live-$DAY"
+uv run crossword validate "$RUN"/final-*.json
+uv run crossword validate "$RUN"/final-*.json --checker private/check_puzzle.py
+uv run crossword inspect "$RUN/final-1.json" --reveal
+```
+
+The local validator checks each puzzle independently. The runner schedules the
+three distinct dates. The supplied checker is private and is excluded from Git
+and Docker. If you only want to check the installation, use `outputs/demo`.
 
 See the [acceptance criteria](specs/001-news-crossword/spec.md) for the
 puzzle rules, reader constraints and evaluation protocol.
@@ -123,3 +150,34 @@ The final three days are scored once with the learned controls.
 Run the same command again after an interruption. Completed snapshots and games
 are read from SQLite. An incomplete game may repeat provider calls. For a fresh
 run after changing code or prompts, use a new `--output outputs/experiment-2`.
+
+
+## Development and troubleshooting
+
+```sh
+uv run ruff check src tests
+uv run ruff format --check src tests
+uv run mypy src
+uv run pytest -q
+```
+
+CI exercises Python 3.12 and 3.13 with mocked provider responses. No keys
+are needed. The tests include an interrupted run, the three stop thresholds,
+a corrupt grid, a rejected checker result and the complete live command with
+simulated HTTP responses.
+
+| Symptom | Next step |
+| --- | --- |
+| Missing keys or a 401/403 | Check the two variables and provider permissions, then run `crossword probe` inside the activated environment. |
+| 402 or 429 | Check provider quota, wait for capacity and resume in the same output directory. |
+| Insufficient news | Check access to full English reports for each day and category. The engine will not borrow articles from another date. |
+| No valid layout | Inspect candidate quality. A bounded search may fail even with eight words. Use a distinct development run when adjusting generation. |
+| Repeating old results | Choose a new output directory to bypass the SQLite checkpoints. |
+
+### Code map
+
+- [News and GLM adapters](src/crossword/live.py) collect stories and isolate provider calls.
+- [Solver](src/crossword/grid.py) places and verifies the eight words.
+- [Referee](src/crossword/play.py) limits reader access, filters guesses by length and crossings, and scores play.
+- [Creator policy](src/crossword/policy.py) updates bounded controls.
+- [Experiment](src/crossword/experiment.py) manages checkpoints, comparisons and exports.

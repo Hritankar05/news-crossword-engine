@@ -16,3 +16,6 @@ uv run pytest
 
 Configuration goes in a local `.env` based on `.env.example`. Never commit
 API keys, raw articles or private assessment files.
+
+See the [acceptance criteria](specs/001-news-crossword/spec.md) for the
+puzzle rules, reader constraints and evaluation protocol.

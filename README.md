@@ -88,3 +88,14 @@ The policy guides placement and clue selection, so proportions are preferences.
 The live path sends article content to the configured model endpoint.
 Only use content and endpoints you are allowed to use. Provider availability
 and quotas vary. HTTP failures never silently enable demo mode.
+
+## Docker
+
+Build the same locked project and run the fictional experiment without network
+access. The default container runs as a non-root user. Outputs are ephemeral
+unless you mount a writable directory at `/app/outputs`.
+
+```sh
+docker build -t news-crossword-engine:local .
+docker run --rm --network none news-crossword-engine:local demo
+```

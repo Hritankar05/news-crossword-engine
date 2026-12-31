@@ -181,3 +181,10 @@ simulated HTTP responses.
 - [Referee](src/crossword/play.py) limits reader access, filters guesses by length and crossings, and scores play.
 - [Creator policy](src/crossword/policy.py) updates bounded controls.
 - [Experiment](src/crossword/experiment.py) manages checkpoints, comparisons and exports.
+
+### Resuming a busy live endpoint
+
+Z.ai may return HTTP 429 with code 1305 during peak load. The client backs
+off and retries. Repeating the same command with the same output path reuses
+downloaded articles and completed model batches in `requests/`. Keep that
+folder private. A partial round has no score until all three readers finish.

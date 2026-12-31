@@ -5,7 +5,7 @@ import httpx
 import pytest
 import respx
 
-from crossword.live import MODEL, NEWS_URL, Glm, News
+from crossword.live import CREATE, MODEL, NEWS_URL, Glm, News
 from crossword.play import reading
 from crossword.policy import Policy
 
@@ -144,3 +144,18 @@ def test_probe_does_not_create_experiment(tmp_path, monkeypatch):
     monkeypatch.setattr(Glm, "items", lambda *args: [{"index": 0}])
     result = CliRunner().invoke(app, ["probe"])
     assert result.exit_code == 0 and not (tmp_path / "outputs").exists()
+
+
+def test_creator_cache_keeps_batches_separate(tmp_path, monkeypatch):
+    client = Glm("test")
+    client.cache = tmp_path
+    calls = []
+
+    def request(prompt, data):
+        calls.append(data)
+        return '{"items":[{"index":0}]}'
+
+    monkeypatch.setattr(client, "request", request)
+    for topic in ("sports", "sports", "entertainment"):
+        client.items(CREATE, {"topic": topic})
+    assert len(calls) == 2

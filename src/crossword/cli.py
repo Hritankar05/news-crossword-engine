@@ -11,13 +11,13 @@ from pathlib import Path
 import httpx
 import typer
 from openai import APIError, APIStatusError
-from pydantic import ValidationError
+from pydantic import TypeAdapter, ValidationError
 from rich.console import Console
 
 from .demo import fixture, lexical_reader
-from .experiment import run
+from .experiment import run, save
 from .live import CREATE, connect
-from .models import Puzzle
+from .models import Article, Puzzle
 from .play import validate as check
 
 app = typer.Typer(no_args_is_help=True, pretty_exceptions_enable=False)
@@ -138,8 +138,19 @@ def live(
         folder = output or Path("outputs") / f"live-{day}"
         news, agent = connect()
 
+        agent.cache = folder / "requests"
+
         def supply(d: date):
-            articles = news.articles(d)
+            archive_dir = folder / "requests" / str(d)
+            agent.cache = archive_dir
+            archive_dir.mkdir(parents=True, exist_ok=True)
+            archive = archive_dir / "articles.json"
+            adapter = TypeAdapter(list[Article])
+            if archive.exists():
+                articles = adapter.validate_json(archive.read_text())
+            else:
+                articles = news.articles(d)
+                save(archive, adapter.dump_json(articles).decode())
             return articles, agent.propose(articles)
 
         stats = run(folder, day, "live", agent.model, supply, agent.read, console.print)

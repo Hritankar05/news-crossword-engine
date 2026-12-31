@@ -1,8 +1,10 @@
 """External adapters. No conversations, fallback fixtures or key-bearing URLs."""
 
+import hashlib
 import json
 import os
 import re
+import sys
 import time
 from datetime import date, datetime, timedelta
 from pathlib import Path
@@ -127,8 +129,32 @@ class Glm:
         self.model = MODEL
         self.client = OpenAI(api_key=key, base_url=BASE, timeout=120, max_retries=0)
 
-    @retry_network
+        self.cache: Path | None = None
+
+    @retry(
+        retry=retry_if_exception(transient),
+        stop=stop_after_attempt(8),
+        wait=wait_exponential(min=2, max=15),
+        reraise=True,
+    )
     def request(self, instructions: str, data: dict) -> str:
+        try:
+            return self._complete(instructions, data)
+        except RateLimitError as exc:
+            code = str(exc.code or "unknown")
+            print(
+                f"Z.ai rate limit (code {code if code.isdigit() else 'unknown'}). Backing off.",
+                file=sys.stderr,
+            )
+            if code in {"1113", "1308"}:
+                raise ValueError(
+                    "Z.ai quota exhausted (code " + code + "). Resume after reset."
+                ) from exc
+            delay = exc.response.headers.get("retry-after", "")
+            time.sleep(int(delay) if delay.isdigit() else 35)
+            raise
+
+    def _complete(self, instructions: str, data: dict) -> str:
         result = self.client.chat.completions.create(
             model=self.model,
             messages=[
@@ -145,6 +171,15 @@ class Glm:
         return result.choices[0].message.content or ""
 
     def items(self, instructions: str, data: dict) -> list[dict]:
+        path = None
+        if self.cache and instructions == CREATE:
+            self.cache.mkdir(parents=True, exist_ok=True)
+            key = hashlib.sha256(
+                json.dumps([self.model, instructions, data]).encode()
+            ).hexdigest()
+            path = self.cache / f"{key}.json"
+            if path.exists():
+                return json.loads(path.read_text())
         for _ in range(2):
             raw = self.request(instructions, data)
             try:
@@ -154,6 +189,10 @@ class Glm:
                     and items
                     and all(isinstance(d, dict) for d in items)
                 ):
+                    if path:
+                        from .experiment import save
+
+                        save(path, json.dumps(items))
                     return items
             except (KeyError, TypeError, ValueError):
                 continue

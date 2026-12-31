@@ -12,6 +12,7 @@ from typing import Any
 from .models import READERS, Article, Board, Candidate, Puzzle, Record
 from .play import Reader, play, validate
 from .policy import Feedback, Policy, learn, loss
+from .report import report
 
 type Corpus = tuple[list[Article], list[Candidate]]
 type Provider = Callable[[date], Corpus]
@@ -175,4 +176,5 @@ def run(
         "final_plays": 9,
     }
     save(folder / "summary.json", json.dumps(summary, indent=2))
+    save(folder / "report.md", report(summary, [r.puzzle for r in rounds], finals, policy))
     return summary

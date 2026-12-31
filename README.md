@@ -99,3 +99,27 @@ unless you mount a writable directory at `/app/outputs`.
 docker build -t news-crossword-engine:local .
 docker run --rm --network none news-crossword-engine:local demo
 ```
+
+## Read the results
+
+Each run writes to `outputs/demo/` or `outputs/live-YYYY-MM-DD/` by default.
+The results include a small review you can read before opening individual files.
+
+| Output | Contents |
+| --- | --- |
+| `report.md` | Method, scores, learned settings and limitations |
+| `summary.json` | Training and baseline loss, final loss and plays in range |
+| `improvement_log.jsonl` | Five entries with scores, signed signals and before/after values |
+| `policy.json` | Final frozen controls |
+| `train-1.json` … `train-5.json` | Practice puzzles with ordered guesses |
+| `final-1.json` … `final-3.json` | Evaluation puzzles, sources and play histories |
+| `run.json`, `state.sqlite3` | Date plan and private local checkpoints including article text |
+
+For each training day the fixed creator uses the same news, proposed answers and
+clue variants. It retains the starting controls. If both creators produce the
+same board, they share the same evaluation. Baseline plays never drive updates.
+The final three days are scored once with the learned controls.
+
+Run the same command again after an interruption. Completed snapshots and games
+are read from SQLite. An incomplete game may repeat provider calls. For a fresh
+run after changing code or prompts, use a new `--output outputs/experiment-2`.

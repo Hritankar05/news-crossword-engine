@@ -17,7 +17,7 @@ from crossword.models import Puzzle
 @respx.mock
 def test_live_command_with_mocked_endpoints(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setenv("ZAI_API_KEY", "dummy-model-key")
+    monkeypatch.setenv("GROQ_API_KEY", "dummy-model-key")
     monkeypatch.setenv("WORLD_NEWS_API_KEY", "dummy-news-key")
     monkeypatch.setattr("crossword.live.time.sleep", lambda s: None)
     items = {}
@@ -44,7 +44,7 @@ def test_live_command_with_mocked_endpoints(tmp_path, monkeypatch):
             )
         return httpx.Response(200, json={"news": rows})
 
-    def glm(request):
+    def groq(request):
         payload = json.loads(request.content)
         user = json.loads(payload["messages"][1]["content"])
         if "articles" in user:
@@ -72,7 +72,7 @@ def test_live_command_with_mocked_endpoints(tmp_path, monkeypatch):
         )
 
     route = respx.get(NEWS_URL).mock(side_effect=news)
-    respx.post(BASE + "/chat/completions").mock(side_effect=glm)
+    respx.post(BASE + "/chat/completions").mock(side_effect=groq)
     result = CliRunner().invoke(app, ["run", "--submission", "2026-01-09"])
     assert result.exit_code == 0, result.output
     assert route.call_count == 24

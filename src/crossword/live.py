@@ -24,8 +24,8 @@ CATEGORIES: dict[Topic, str] = {
     "entertainment": "entertainment",
     "current_affairs": "politics,business,technology",
 }
-MODEL = "glm-4.7-flash"
-BASE = "https://api.z.ai/api/paas/v4"
+MODEL = "openai/gpt-oss-120b"
+BASE = "https://api.groq.com/openai/v1"
 
 
 def transient(exc: BaseException) -> bool:
@@ -124,7 +124,7 @@ and confidence between 0 and 1. Use uppercase A-Z words of the stated length.
 If unknown, give an empty options list and confidence 0. Do not explain."""
 
 
-class Glm:
+class GroqModel:
     def __init__(self, key: str):
         self.model = MODEL
         self.client = OpenAI(api_key=key, base_url=BASE, timeout=120, max_retries=0)
@@ -141,17 +141,14 @@ class Glm:
         try:
             return self._complete(instructions, data)
         except RateLimitError as exc:
-            code = str(exc.code or "unknown")
-            print(
-                f"Z.ai rate limit (code {code if code.isdigit() else 'unknown'}). Backing off.",
-                file=sys.stderr,
-            )
-            if code in {"1113", "1308"}:
-                raise ValueError(
-                    "Z.ai quota exhausted (code " + code + "). Resume after reset."
-                ) from exc
             delay = exc.response.headers.get("retry-after", "")
-            time.sleep(int(delay) if delay.isdigit() else 35)
+            seconds = float(delay) if re.fullmatch(r"[0-9]+(?:\.[0-9]+)?", delay) else 60
+            if seconds > 180:
+                raise ValueError(
+                    f"Groq quota limited. Resume after {seconds:.0f} seconds."
+                ) from exc
+            print(f"Groq rate limit. Waiting {seconds:.0f}s.", file=sys.stderr)
+            time.sleep(seconds)
             raise
 
     def _complete(self, instructions: str, data: dict) -> str:
@@ -162,12 +159,12 @@ class Glm:
                 {"role": "user", "content": json.dumps(data, ensure_ascii=False)},
             ],
             temperature=0.0 if instructions == READ else 0.4,
-            max_tokens=8192,
+            max_completion_tokens=2500 if instructions == CREATE else 1200,
             response_format={"type": "json_object"},
-            extra_body={"thinking": {"type": "disabled"}},
+            reasoning_effort="low",
         )
         if not result.choices:
-            raise ValueError("GLM returned no choices")
+            raise ValueError("Groq returned no choices")
         return result.choices[0].message.content or ""
 
     def items(self, instructions: str, data: dict) -> list[dict]:
@@ -196,12 +193,12 @@ class Glm:
                     return items
             except (KeyError, TypeError, ValueError):
                 continue
-        raise ValueError("GLM failed to return a JSON items list twice")
+        raise ValueError("Groq failed to return a JSON items list twice")
 
     def propose(self, articles: list[Article]) -> list[Candidate]:
         unique: dict[str, Candidate] = {}
-        for start in range(0, len(articles), 6):
-            batch = articles[start : start + 6]
+        for start in range(0, len(articles), 3):
+            batch = articles[start : start + 3]
             payload = {
                 "articles": [
                     {"index": i, "title": a.source.title, "text": a.text}
@@ -212,6 +209,11 @@ class Glm:
                 i = row.get("index")
                 if type(i) is not int or not 0 <= i < len(batch):
                     continue
+                evidence = row.get("evidence")
+                if not isinstance(evidence, str):
+                    continue
+                # Strip quotation markers while preserving the verbatim evidence check.
+                row = {**row, "evidence": evidence.strip(' .…"“”\n')}
                 try:
                     item = Candidate.model_validate(
                         {
@@ -264,14 +266,16 @@ class Glm:
                     break
             if len(rows) == len(batch) == 8 and {s.word for s in batch} == lengths.keys():
                 return batch
-        raise ValueError("GLM did not supply valid options for the eight clue IDs")
+        raise ValueError("Groq did not supply valid options for the eight clue IDs")
 
 
-def connect() -> tuple[News, Glm]:
+def connect() -> tuple[News, GroqModel]:
     load_dotenv(Path(".env"))
-    missing = [k for k in ("ZAI_API_KEY", "WORLD_NEWS_API_KEY") if not os.getenv(k, "").strip()]
+    missing = [
+        k for k in ("GROQ_API_KEY", "WORLD_NEWS_API_KEY") if not os.getenv(k, "").strip()
+    ]
     if missing:
         raise ValueError("Set these in .env for live play: " + ", ".join(missing))
-    return News(os.environ["WORLD_NEWS_API_KEY"].strip()), Glm(
-        os.environ["ZAI_API_KEY"].strip()
+    return News(os.environ["WORLD_NEWS_API_KEY"].strip()), GroqModel(
+        os.environ["GROQ_API_KEY"].strip()
     )

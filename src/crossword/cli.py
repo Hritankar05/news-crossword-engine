@@ -16,7 +16,7 @@ from rich.console import Console
 
 from .demo import fixture, lexical_reader
 from .experiment import run, save
-from .live import CREATE, connect
+from .live import CATEGORIES, CREATE, connect
 from .models import Article, Puzzle
 from .play import validate as check
 
@@ -151,7 +151,14 @@ def live(
             else:
                 articles = news.articles(d)
                 save(archive, adapter.dump_json(articles).decode())
-            return articles, agent.propose(articles)
+            # Bound context by selecting whole stories, never truncating a reader's article.
+            selected = []
+            for topic in CATEGORIES:
+                group = sorted(
+                    (a for a in articles if a.topic == topic), key=lambda a: len(a.text)
+                )
+                selected.extend(group[:3])
+            return selected, agent.propose(selected)
 
         stats = run(folder, day, "live", agent.model, supply, agent.read, console.print)
         summary(stats, folder)

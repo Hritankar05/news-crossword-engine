@@ -5,7 +5,7 @@ import httpx
 import pytest
 import respx
 
-from crossword.live import CREATE, MODEL, NEWS_URL, Glm, News
+from crossword.live import CREATE, MODEL, NEWS_URL, GroqModel, News
 from crossword.play import reading
 from crossword.policy import Policy
 
@@ -53,7 +53,7 @@ def test_collect_full_articles_and_filter_dates(monkeypatch):
 def test_real_sdk_contract_and_private_view(pool):
     view = reading(Policy().build(pool), [c.article for c in pool], "sports_fan")
     payload = {"items": [{"word": s.id, "confidence": 0.0, "options": []} for s in view.slots]}
-    route = respx.post("https://api.z.ai/api/paas/v4/chat/completions").respond(
+    route = respx.post("https://api.groq.com/openai/v1/chat/completions").respond(
         200,
         json={
             "id": "chat",
@@ -69,17 +69,17 @@ def test_real_sdk_contract_and_private_view(pool):
             ],
         },
     )
-    assert len(Glm("test").read(view)) == 8
+    assert len(GroqModel("test").read(view)) == 8
     body = json.loads(route.calls[0].request.content)
-    assert body["model"] == "glm-4.7-flash"
-    assert body["thinking"] == {"type": "disabled"}
+    assert body["model"] == "openai/gpt-oss-120b"
+    assert body["reasoning_effort"] == "low"
     assert route.calls[0].request.headers["Authorization"] == "Bearer test"
     assert len(body["messages"]) == 2
     assert json.loads(body["messages"][1]["content"]) == view.model_dump()
 
 
 def test_proposals_reject_inventions(pool, monkeypatch):
-    client = Glm("test")
+    client = GroqModel("test")
 
     def reply(prompt, data):
         rows = [
@@ -97,7 +97,7 @@ def test_proposals_reject_inventions(pool, monkeypatch):
                 {
                     "index": a["index"],
                     "answer": a["title"].split()[0],
-                    "evidence": a["title"],
+                    "evidence": "..." + a["title"] + "...",
                     "direct": "Direct",
                     "indirect": "Indirect",
                 }
@@ -112,7 +112,7 @@ def test_proposals_reject_inventions(pool, monkeypatch):
 
 
 def test_bad_backup_does_not_discard_primary_guess(pool, monkeypatch):
-    client = Glm("test")
+    client = GroqModel("test")
     view = reading(Policy().build(pool), [c.article for c in pool], "sports_fan")
     rows = [
         {"word": s.id, "options": ["x", "y" * s.length, ""], "confidence": 0.75}
@@ -134,20 +134,20 @@ def test_probe_does_not_create_experiment(tmp_path, monkeypatch):
     from crossword.cli import app
 
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setattr("crossword.cli.connect", lambda: (News("test"), Glm("test")))
+    monkeypatch.setattr("crossword.cli.connect", lambda: (News("test"), GroqModel("test")))
 
     def fetch(self, day, topic):
         assert day == date.today() - timedelta(days=10)
         return [{"title": "A headline", "text": "An article", "publish_date": str(day)}]
 
     monkeypatch.setattr(News, "fetch", fetch)
-    monkeypatch.setattr(Glm, "items", lambda *args: [{"index": 0}])
+    monkeypatch.setattr(GroqModel, "items", lambda *args: [{"index": 0}])
     result = CliRunner().invoke(app, ["probe"])
     assert result.exit_code == 0 and not (tmp_path / "outputs").exists()
 
 
 def test_creator_cache_keeps_batches_separate(tmp_path, monkeypatch):
-    client = Glm("test")
+    client = GroqModel("test")
     client.cache = tmp_path
     calls = []
 

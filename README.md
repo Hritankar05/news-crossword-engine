@@ -27,10 +27,10 @@ test the mechanics only. Never submit demo files as news puzzles.
 
 ## Run with real news
 
-Create a local `.env` from `.env.example`. Set `ZAI_API_KEY` from
-[Z.ai's standard API key page](https://z.ai/manage-apikey/apikey-list) and
+Create a local `.env` from `.env.example`. Set `GROQ_API_KEY` from
+[Groq Console](https://console.groq.com/keys) and
 `WORLD_NEWS_API_KEY` from [World News API](https://worldnewsapi.com/).
-The app uses the standard Z.ai API endpoint. Environment
+The app uses the standard Groq API endpoint. Environment
 variables override the file. Never commit keys or raw articles.
 
 ```sh
@@ -106,8 +106,10 @@ The policy guides placement and clue selection, so proportions are preferences.
 - [World News API](https://worldnewsapi.com/) supplies full English articles
   filtered by publication date and category. The engine checks dates again,
   deduplicates titles and URLs, and skips missing or excessively long stories.
-- [GLM-4.7-Flash on Z.ai](https://docs.z.ai/guides/overview/pricing)
-  uses `glm-4.7-flash` via the OpenAI-compatible SDK. A standard Z.ai key is
+  To limit token use the runner selects the three shortest eligible stories per
+  topic and passes their full text to the corresponding specialist.
+- [GPT-OSS 120B on Groq](https://console.groq.com/docs/rate-limits)
+  uses `openai/gpt-oss-120b` via the OpenAI-compatible SDK. A standard Groq key is
   sufficient for the model. The creator proposes two clue variants per answer.
   Verbatim evidence checks prove word occurrence, not factual entailment.
   Review the sources for ambiguity and factual accuracy before submission.
@@ -176,7 +178,7 @@ simulated HTTP responses.
 
 ### Code map
 
-- [News and GLM adapters](src/crossword/live.py) collect stories and isolate provider calls.
+- [News and Groq adapters](src/crossword/live.py) collect stories and isolate provider calls.
 - [Solver](src/crossword/grid.py) places and verifies the eight words.
 - [Referee](src/crossword/play.py) limits reader access, filters guesses by length and crossings, and scores play.
 - [Creator policy](src/crossword/policy.py) updates bounded controls.
@@ -184,7 +186,7 @@ simulated HTTP responses.
 
 ### Resuming a busy live endpoint
 
-Z.ai may return HTTP 429 with code 1305 during peak load. The client backs
+Groq may return HTTP 429 when request or token limits are reached. The client backs
 off and retries. Repeating the same command with the same output path reuses
 downloaded articles and completed model batches in `requests/`. Keep that
 folder private. A partial round has no score until all three readers finish.

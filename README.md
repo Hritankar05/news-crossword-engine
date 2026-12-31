@@ -52,3 +52,18 @@ on body-only answers favour more headline answers. Off-topic successes on
 headline answers push the other way. Unplayed clues contribute no evidence.
 Updates use a gain of 0.08, a maximum change of 0.16 and bounds of 0.1–0.9.
 The policy guides placement and clue selection, so proportions are preferences.
+
+## Live providers
+
+- [World News API](https://worldnewsapi.com/) supplies full English articles
+  filtered by publication date and category. The engine checks dates again,
+  deduplicates titles and URLs, and skips missing or excessively long stories.
+- [GLM 5.3 Flash on NVIDIA](https://build.nvidia.com/z-ai/glm-5-3-flash)
+  uses `z-ai/glm-5.3-flash` via the OpenAI-compatible SDK. An NVIDIA key is
+  sufficient for the model. The creator proposes two clue variants per answer.
+  Verbatim evidence checks prove word occurrence, not factual entailment.
+  Review the sources for ambiguity and factual accuracy before submission.
+
+The live path sends article content to the configured model endpoint.
+Only use content and endpoints you are allowed to use. Provider availability
+and quotas vary. HTTP failures never silently enable demo mode.

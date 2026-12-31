@@ -1,0 +1,17 @@
+.env
+.env.*
+!.env.example
+.DS_Store
+.venv/
+*.egg-info/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.hypothesis/
+.coverage
+dist/
+build/
+outputs/
+*.sqlite*
+private/

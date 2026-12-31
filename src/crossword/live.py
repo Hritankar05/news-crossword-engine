@@ -22,8 +22,8 @@ CATEGORIES: dict[Topic, str] = {
     "entertainment": "entertainment",
     "current_affairs": "politics,business,technology",
 }
-MODEL = "z-ai/glm-5.3-flash"
-BASE = "https://integrate.api.nvidia.com/v1"
+MODEL = "glm-4.7-flash"
+BASE = "https://api.z.ai/api/paas/v4"
 
 
 def transient(exc: BaseException) -> bool:
@@ -123,9 +123,9 @@ If unknown, give an empty options list and confidence 0. Do not explain."""
 
 
 class Glm:
-    def __init__(self, key: str, model: str = MODEL, base_url: str = BASE):
-        self.model = model
-        self.client = OpenAI(api_key=key, base_url=base_url, timeout=120, max_retries=0)
+    def __init__(self, key: str):
+        self.model = MODEL
+        self.client = OpenAI(api_key=key, base_url=BASE, timeout=120, max_retries=0)
 
     @retry_network
     def request(self, instructions: str, data: dict) -> str:
@@ -138,6 +138,7 @@ class Glm:
             temperature=0.0 if instructions == READ else 0.4,
             max_tokens=8192,
             response_format={"type": "json_object"},
+            extra_body={"thinking": {"type": "disabled"}},
         )
         if not result.choices:
             raise ValueError("GLM returned no choices")
@@ -229,15 +230,9 @@ class Glm:
 
 def connect() -> tuple[News, Glm]:
     load_dotenv(Path(".env"))
-    missing = [
-        k for k in ("NVIDIA_API_KEY", "WORLD_NEWS_API_KEY") if not os.getenv(k, "").strip()
-    ]
+    missing = [k for k in ("ZAI_API_KEY", "WORLD_NEWS_API_KEY") if not os.getenv(k, "").strip()]
     if missing:
         raise ValueError("Set these in .env for live play: " + ", ".join(missing))
-    if os.getenv("LLM_PROVIDER", "nvidia") != "nvidia":
-        raise ValueError("Expected LLM_PROVIDER=nvidia")
-    return News(os.environ["WORLD_NEWS_API_KEY"]), Glm(
-        os.environ["NVIDIA_API_KEY"],
-        os.getenv("LLM_MODEL", MODEL),
-        os.getenv("LLM_BASE_URL", BASE),
+    return News(os.environ["WORLD_NEWS_API_KEY"].strip()), Glm(
+        os.environ["ZAI_API_KEY"].strip()
     )

@@ -5,7 +5,7 @@ import httpx
 import pytest
 import respx
 
-from crossword.live import BASE, MODEL, NEWS_URL, Glm, News
+from crossword.live import MODEL, NEWS_URL, Glm, News
 from crossword.play import reading
 from crossword.policy import Policy
 
@@ -53,7 +53,7 @@ def test_collect_full_articles_and_filter_dates(monkeypatch):
 def test_real_sdk_contract_and_private_view(pool):
     view = reading(Policy().build(pool), [c.article for c in pool], "sports_fan")
     payload = {"items": [{"word": s.id, "confidence": 0.0, "options": []} for s in view.slots]}
-    route = respx.post(BASE + "/chat/completions").respond(
+    route = respx.post("https://api.z.ai/api/paas/v4/chat/completions").respond(
         200,
         json={
             "id": "chat",
@@ -71,7 +71,9 @@ def test_real_sdk_contract_and_private_view(pool):
     )
     assert len(Glm("test").read(view)) == 8
     body = json.loads(route.calls[0].request.content)
-    assert body["model"] == MODEL
+    assert body["model"] == "glm-4.7-flash"
+    assert body["thinking"] == {"type": "disabled"}
+    assert route.calls[0].request.headers["Authorization"] == "Bearer test"
     assert len(body["messages"]) == 2
     assert json.loads(body["messages"][1]["content"]) == view.model_dump()
 

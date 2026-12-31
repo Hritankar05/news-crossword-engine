@@ -17,11 +17,8 @@ from crossword.models import Puzzle
 @respx.mock
 def test_live_command_with_mocked_endpoints(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setenv("NVIDIA_API_KEY", "dummy-model-key")
+    monkeypatch.setenv("ZAI_API_KEY", "dummy-model-key")
     monkeypatch.setenv("WORLD_NEWS_API_KEY", "dummy-news-key")
-    monkeypatch.setenv("LLM_BASE_URL", BASE)
-    monkeypatch.setenv("LLM_PROVIDER", "nvidia")
-    monkeypatch.setenv("LLM_MODEL", MODEL)
     monkeypatch.setattr("crossword.live.time.sleep", lambda s: None)
     items = {}
 

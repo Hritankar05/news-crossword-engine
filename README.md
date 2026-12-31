@@ -27,10 +27,10 @@ test the mechanics only. Never submit demo files as news puzzles.
 
 ## Run with real news
 
-Create a local `.env` from `.env.example`. Set `NVIDIA_API_KEY` from
-[NVIDIA Build](https://build.nvidia.com/settings/api-keys) and
+Create a local `.env` from `.env.example`. Set `ZAI_API_KEY` from
+[Z.ai's standard API key page](https://z.ai/manage-apikey/apikey-list) and
 `WORLD_NEWS_API_KEY` from [World News API](https://worldnewsapi.com/).
-Keep the default model and endpoint for the documented setup. Environment
+The app uses the standard Z.ai API endpoint. Environment
 variables override the file. Never commit keys or raw articles.
 
 ```sh
@@ -106,8 +106,8 @@ The policy guides placement and clue selection, so proportions are preferences.
 - [World News API](https://worldnewsapi.com/) supplies full English articles
   filtered by publication date and category. The engine checks dates again,
   deduplicates titles and URLs, and skips missing or excessively long stories.
-- [GLM 5.3 Flash on NVIDIA](https://build.nvidia.com/z-ai/glm-5-3-flash)
-  uses `z-ai/glm-5.3-flash` via the OpenAI-compatible SDK. An NVIDIA key is
+- [GLM-4.7-Flash on Z.ai](https://docs.z.ai/guides/overview/pricing)
+  uses `glm-4.7-flash` via the OpenAI-compatible SDK. A standard Z.ai key is
   sufficient for the model. The creator proposes two clue variants per answer.
   Verbatim evidence checks prove word occurrence, not factual entailment.
   Review the sources for ambiguity and factual accuracy before submission.

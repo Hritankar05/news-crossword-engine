@@ -76,10 +76,10 @@ def test_frozen_policy_and_disjoint_dates(tmp_path, monkeypatch):
 def test_cli(tmp_path: Path, monkeypatch):
     cli = CliRunner()
     monkeypatch.chdir(tmp_path)
-    for key in ("NVIDIA_API_KEY", "WORLD_NEWS_API_KEY"):
+    for key in ("ZAI_API_KEY", "WORLD_NEWS_API_KEY"):
         monkeypatch.delenv(key, raising=False)
     missing = cli.invoke(app, ["run", "--submission", "2025-01-01"])
-    assert missing.exit_code and "NVIDIA_API_KEY" in missing.output
+    assert missing.exit_code and "ZAI_API_KEY" in missing.output
     result = cli.invoke(app, ["demo"])
     assert result.exit_code == 0 and "DEMO" in result.output
     files = sorted(str(p) for p in Path("outputs/demo").glob("final-*.json"))

@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 import time
 from datetime import date, datetime, timedelta
 from pathlib import Path
@@ -194,15 +195,34 @@ class Glm:
         lengths = {s.id: s.length for s in view.slots}
         for _ in range(2):
             rows = self.items(READ, view.model_dump())
-            try:
-                batch = [Suggestion.model_validate(r) for r in rows]
-            except ValidationError:
-                continue
-            if (
-                len(batch) == 8
-                and {s.word for s in batch} == lengths.keys()
-                and all(len(answer) == lengths[s.word] for s in batch for answer in s.options)
-            ):
+            batch = []
+            for row in rows:
+                key, options = row.get("word"), row.get("options")
+                if (
+                    not isinstance(key, str)
+                    or key not in lengths
+                    or not isinstance(options, list)
+                ):
+                    break
+                # A malformed backup must not discard other usable guesses.
+                valid = [
+                    option.upper()
+                    for option in options
+                    if isinstance(option, str)
+                    and len(option) == lengths[key]
+                    and re.fullmatch("[a-zA-Z]+", option)
+                ]
+                try:
+                    batch.append(
+                        Suggestion(
+                            word=key,
+                            options=valid[:3],
+                            confidence=row.get("confidence", 0) if valid else 0,
+                        )
+                    )
+                except ValidationError:
+                    break
+            if len(rows) == len(batch) == 8 and {s.word for s in batch} == lengths.keys():
                 return batch
         raise ValueError("GLM did not supply valid options for the eight clue IDs")
 

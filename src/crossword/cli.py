@@ -5,7 +5,7 @@ import subprocess
 import sys
 from collections.abc import Iterator
 from contextlib import contextmanager
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 import httpx
@@ -16,7 +16,7 @@ from rich.console import Console
 
 from .demo import fixture, lexical_reader
 from .experiment import run
-from .live import connect
+from .live import CREATE, connect
 from .models import Puzzle
 from .play import validate as check
 
@@ -88,6 +88,39 @@ def demo(output: Path = typer.Option(Path("outputs/demo"), "--output")) -> None:
             console.print,
         )
         summary(stats, output)
+
+
+@app.command()
+def probe() -> None:
+    """Test both APIs on a single sports story ten days ago, outside a current run."""
+    with errors():
+        news, agent = connect()
+        day = date.today() - timedelta(days=10)
+        rows = news.fetch(day, "sports")
+        article = next(
+            (
+                r
+                for r in rows
+                if r.get("title")
+                and r.get("text")
+                and str(r.get("publish_date", "")).startswith(str(day))
+            ),
+            None,
+        )
+        if not article:
+            raise ValueError(f"No usable news on {day}. Check news access and date limits.")
+        console.print(f"World News API supplied news for {day}.")
+        items = agent.items(
+            CREATE,
+            {
+                "articles": [
+                    {"index": 0, "title": article["title"], "text": article["text"][:3000]}
+                ]
+            },
+        )
+        console.print(
+            f"{agent.model} returned {len(items)} proposals. No experiment state saved."
+        )
 
 
 @app.command("run")

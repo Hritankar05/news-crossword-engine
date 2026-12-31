@@ -107,3 +107,38 @@ def test_proposals_reject_inventions(pool, monkeypatch):
     monkeypatch.setattr(client, "request", lambda *a: "broken")
     with pytest.raises(ValueError, match="twice"):
         client.propose([p.article for p in pool])
+
+
+def test_bad_backup_does_not_discard_primary_guess(pool, monkeypatch):
+    client = Glm("test")
+    view = reading(Policy().build(pool), [c.article for c in pool], "sports_fan")
+    rows = [
+        {"word": s.id, "options": ["x", "y" * s.length, ""], "confidence": 0.75}
+        for s in view.slots
+    ]
+    monkeypatch.setattr(client, "items", lambda *args: rows)
+    batch = client.read(view)
+    assert [s.options for s in batch] == [["Y" * s.length] for s in view.slots]
+    rows[0]["word"] = "99D"
+    with pytest.raises(ValueError, match="eight clue IDs"):
+        client.read(view)
+
+
+def test_probe_does_not_create_experiment(tmp_path, monkeypatch):
+    from datetime import timedelta
+
+    from typer.testing import CliRunner
+
+    from crossword.cli import app
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr("crossword.cli.connect", lambda: (News("test"), Glm("test")))
+
+    def fetch(self, day, topic):
+        assert day == date.today() - timedelta(days=10)
+        return [{"title": "A headline", "text": "An article", "publish_date": str(day)}]
+
+    monkeypatch.setattr(News, "fetch", fetch)
+    monkeypatch.setattr(Glm, "items", lambda *args: [{"index": 0}])
+    result = CliRunner().invoke(app, ["probe"])
+    assert result.exit_code == 0 and not (tmp_path / "outputs").exists()

@@ -16,7 +16,7 @@ from .models import (
     Play,
     Puzzle,
     Record,
-    contains,
+    reveals,
 )
 
 
@@ -110,7 +110,7 @@ def play(board: Board, news: list[Article], persona: Persona, reader: Reader) ->
 def validate(puzzle: Puzzle) -> None:
     validate_board(puzzle)
     if any(
-        w.source.published_date != puzzle.news_date or contains(w.answer, w.clue)
+        w.source.published_date != puzzle.news_date or reveals(w.answer, w.clue)
         for w in puzzle.words
     ):
         raise ValueError("Clue leaks answer or source is off date")

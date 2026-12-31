@@ -39,6 +39,12 @@ def contains(answer: str, text: str) -> bool:
     return bool(re.search(r"\b" + re.escape(answer) + r"\b", text, re.I))
 
 
+def reveals(answer: str, clue: str) -> bool:
+    """The submission checker also catches answers spanning adjacent words."""
+    letters = re.sub("[^a-z]", "", clue.lower())
+    return answer.lower() in letters
+
+
 class Candidate(Record):
     article: Article
     answer: Answer
@@ -57,7 +63,7 @@ class Candidate(Record):
             self.answer, self.evidence
         ):
             raise ValueError("Missing verbatim evidence containing the answer")
-        if any(contains(self.answer, c) for c in (self.direct, self.indirect)):
+        if any(reveals(self.answer, c) for c in (self.direct, self.indirect)):
             raise ValueError("Answer appears in clue")
         return self
 

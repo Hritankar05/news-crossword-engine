@@ -40,3 +40,9 @@ def test_exhausted_search(pool):
 @given(st.text(alphabet="ABCDEFGHIJKLMNOPQRSTUVWXYZ", min_size=3, max_size=9))
 def test_guesses(answer):
     assert Attempt(word="1A", guess=answer).guess == answer
+
+
+@pytest.mark.parametrize("clue", ["A cricketer retires", "A crick-et match", "Crick et al."])
+def test_masked_answers_are_still_leaks(pool, clue):
+    with pytest.raises(ValidationError, match="Answer appears"):
+        Candidate.model_validate({**pool[0].model_dump(), "direct": clue})

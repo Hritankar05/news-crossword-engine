@@ -20,50 +20,42 @@ uv run pytest -q
 ```
 
 The demo uses fictional bulletins and a fixed word-overlap reader. It runs the
-real grid solver, scoring engine, learning loop and exports without any API keys.
+grid solver, scoring engine, original heuristic learner and exports without any API keys.
 On the bundled fixture the adaptive creator scores 10 training penalty points
 against a baseline of 24. Seven of nine final plays are in range. These results
 test the mechanics only. Never submit demo files as news puzzles.
 
 ## Run with real news
 
-Create a local `.env` from `.env.example`. Set `GROQ_API_KEY` from
-[Groq Console](https://console.groq.com/keys) and
-`WORLD_NEWS_API_KEY` from [World News API](https://worldnewsapi.com/).
-The app uses the standard Groq API endpoint. Environment
-variables override the file. Never commit keys or raw articles.
+Place the supplied, trusted checker at `private/check_puzzle.py`. Copy
+`.env.example` to `.env` if needed. Fill in `WORLD_NEWS_API_KEY`,
+`GEMINI_API_KEY` and `GROQ_API_KEY` locally. Existing environment variables
+take precedence. Git ignores credentials, the checker and all run outputs.
 
 ```sh
-# Once on a fresh clone. Fill both keys using your editor.
-cp -n .env.example .env
-# Test both keys on one story ten days ago. This uses provider quota.
-uv run crossword probe
-# Use today's local date when submitting today.
-uv run crossword run --submission "$(date +%F)"
+# Set this once to the intended submission date. Reuse it on resume.
+DAY=2027-01-01
+RUN="outputs/gated-$DAY"
+uv run crossword run --submission "$DAY" --output "$RUN" --checker private/check_puzzle.py
 ```
 
-For a submission on day D, five training puzzles cover D−8 through D−4.
-The frozen creator then generates three puzzles from D−3 through D−1.
-Use a date whose news is available. Keep the three evaluation dates out of
-development. Use a fresh directory with `--output` for a new experiment.
+The command runs the entire experiment. All dates must have complete news.
+Choose a fresh output directory for each new experiment and keep evaluation
+days out of development. With D as the submission date, the date plan is fixed.
 
-### Check the three final files
+| Days | Purpose | Plays per day per reader |
+| --- | --- | --- |
+| D−11 to D−7 | Five sequential learning rounds | Two current, two proposed |
+| D−6 to D−4 | Frozen comparison on unused days | Three initial, three final |
+| D−3 to D−1 | Three unseen submission puzzles | One final |
 
-Set `DAY` to the same submission date used above. If you have the supplied
-checker, put it in the ignored `private/` directory. Only execute a checker you
-trust. Review the article URLs and the generated `report.md` before sharing.
+Each final file passes through local validation and the supplied checker.
+To review or repeat these checks without calling any provider, use
 
 ```sh
-DAY="$(date +%F)"
-RUN="outputs/live-$DAY"
-uv run crossword validate "$RUN"/final-*.json
 uv run crossword validate "$RUN"/final-*.json --checker private/check_puzzle.py
 uv run crossword inspect "$RUN/final-1.json" --reveal
 ```
-
-The local validator checks each puzzle independently. The runner schedules the
-three distinct dates. The supplied checker is private and is excluded from Git
-and Docker. If you only want to check the installation, use `outputs/demo`.
 
 See the [acceptance criteria](specs/001-news-crossword/spec.md) for the
 puzzle rules, reader constraints and evaluation protocol.
@@ -92,31 +84,35 @@ article-to-clue links, scores, target or another reader's guesses.
 
 ## Learning rule
 
-The score error is positive below five, zero at five or six and negative above
-six. Loss sums **absolute** errors, so a 3 and an 8 cannot cancel. Each score
-nudges the reader's topic priority. Misses by struggling readers and successes
-by overperforming readers also adjust clue wording by topic. Off-topic misses
-on body-only answers favour more headline answers. Off-topic successes on
-headline answers push the other way. Unplayed clues contribute no evidence.
-Updates use a gain of 0.08, a maximum change of 0.16 and bounds of 0.1–0.9.
-The policy guides placement and clue selection, so proportions are preferences.
+For each reader, the penalty is `max(5 - solves, 0, solves - 6)`. The gate
+sums the three reader penalties per play and averages the two plays. For
+example, scores of 3, 6 and 8 cost 2 + 0 + 2 = 4.
 
-## Live providers
+1. [World News API](https://worldnewsapi.com/) supplies dated stories. The
+   engine filters duplicates and picks three short eligible stories per topic.
+2. Google `gemini-3.8-flash` proposes answers, evidence and two clue variants.
+   Both policies use the same daily articles and candidate pool. Evidence
+   checks establish word occurrence. Review the sources for factual accuracy.
+3. Groq `openai/gpt-oss-120b` plays twice per persona. The referee records
+   ordered attempts and where each reader stopped.
+4. Gemini sees the clues, answers, topics and both sets of traces. It explains
+   the failure and proposes one or two bounded changes to topic priority,
+   direct clue frequency or headline visibility. Only settings in [0.1, 0.9]
+   can change. The player never receives evidence or reflection data.
+5. Play the proposed board twice. Only a strictly lower mean penalty replaces
+   the current policy. Ties keep the current policy. After round five the
+   policy freezes. Only the three comparison dates determine improvement.
 
-- [World News API](https://worldnewsapi.com/) supplies full English articles
-  filtered by publication date and category. The engine checks dates again,
-  deduplicates titles and URLs, and skips missing or excessively long stories.
-  To limit token use the runner selects the three shortest eligible stories per
-  topic and passes their full text to the corresponding specialist.
-- [GPT-OSS 120B on Groq](https://console.groq.com/docs/rate-limits)
-  uses `openai/gpt-oss-120b` via the OpenAI-compatible SDK. A standard Groq key is
-  sufficient for the model. The creator proposes two clue variants per answer.
-  Verbatim evidence checks prove word occurrence, not factual entailment.
-  Review the sources for ambiguity and factual accuracy before submission.
+The offline demo keeps the older `learn()` heuristic. It averages signed
+signals across eligible attempts, so opposing readers can cancel each other
+on directness or headline visibility. Topic priority is per specialist.
+Live experiments use the reflection and the scored gate instead.
 
-The live path sends article content to the configured model endpoint.
-Only use content and endpoints you are allowed to use. Provider availability
-and quotas vary. HTTP failures never silently enable demo mode.
+One complete live run normally uses 33 news requests, 11 creator requests,
+5 reflections and 123 player calls (60 training, 54 comparison, 9 final).
+Retries and extra short-answer batches increase these counts. At temperature
+zero repeated plays can agree. Three comparison dates give limited evidence
+about future news. No live failure switches the engine to fictional data.
 
 ## Docker
 
@@ -131,28 +127,25 @@ docker run --rm --network none news-crossword-engine:local demo
 
 ## Read the results
 
-Each run writes to `outputs/demo/` or `outputs/live-YYYY-MM-DD/` by default.
-The results include a small review you can read before opening individual files.
+Live runs write these files to the selected output directory.
 
 | Output | Contents |
 | --- | --- |
-| `report.md` | Method, scores, learned settings and limitations |
-| `summary.json` | Training and baseline loss, final loss and plays in range |
-| `improvement_log.jsonl` | Five entries with scores, signed signals and before/after values |
-| `policy.json` | Final frozen controls |
-| `train-1.json` … `train-5.json` | Practice puzzles with ordered guesses |
-| `final-1.json` … `final-3.json` | Evaluation puzzles, sources and play histories |
-| `run.json`, `state.sqlite3` | Date plan and private local checkpoints including article text |
+| `run.json` | Date split and model identifiers |
+| `calls.sqlite3` | Private request cache including articles and model responses |
+| `calls.jsonl` | Provider, model, purpose, trial, attempt, status and reported token counts. Missing usage is null. |
+| `train-*-{old,new}-*.json` | Four complete games per training date |
+| `improvement_log.jsonl` | Per-round solves, explanation, edits, paired penalties, decision and policies |
+| `policy.json` | Last retained policy |
+| `comparison.jsonl`, `compare-*.json` | Independent paired scores and traces |
+| `final-1.json` … `final-3.json` | Three puzzles with sources and ordered guesses |
+| `summary.json`, `report.md` | Comparison verdict, final results and limitations |
 
-For each training day the fixed creator uses the same news, proposed answers and
-clue variants. It retains the starting controls. If both creators produce the
-same board, they share the same evaluation. Baseline plays never drive updates.
-The final three days are scored once with the learned controls.
-
-Run the same command again after an interruption. Completed snapshots and games
-are read from SQLite. An incomplete game may repeat provider calls. For a fresh
-run after changing code or prompts, use a new `--output outputs/experiment-2`.
-
+Resume by repeating the exact command. The cache identifies calls by payload,
+model, provider, purpose and trial. An interrupted call without a committed
+response may need to repeat. Different trials always get independent calls,
+even for identical boards. Keep the cache private. Use a fresh directory after
+changing prompts or experiment settings.
 
 ## Development and troubleshooting
 
@@ -170,23 +163,19 @@ simulated HTTP responses.
 
 | Symptom | Next step |
 | --- | --- |
-| Missing keys or a 401/403 | Check the two variables and provider permissions, then run `crossword probe` inside the activated environment. |
-| 402 or 429 | Check provider quota, wait for capacity and resume in the same output directory. |
+| Missing keys or a 401/403 | Check all three variables and model access. The optional probe only exercises news and Gemini and uses cached replies. |
+| 402 or 429 | Temporary rate limits use Retry-After or backoff. On a daily quota stop, resume after reset with the original date and output directory. |
 | Insufficient news | Check access to full English reports for each day and category. The engine will not borrow articles from another date. |
 | No valid layout | Inspect candidate quality. A bounded search may fail even with eight words. Use a distinct development run when adjusting generation. |
 | Repeating old results | Choose a new output directory to bypass the SQLite checkpoints. |
 
 ### Code map
 
-- [News and Groq adapters](src/crossword/live.py) collect stories and isolate provider calls.
+- [Provider adapters](src/crossword/live.py) isolate news, Gemini and Groq requests.
+- [Call handling](src/crossword/calls.py) handles retries, logging and recovery.
 - [Solver](src/crossword/grid.py) places and verifies the eight words.
-- [Referee](src/crossword/play.py) limits reader access, filters guesses by length and crossings, and scores play.
-- [Creator policy](src/crossword/policy.py) updates bounded controls.
-- [Experiment](src/crossword/experiment.py) manages checkpoints, comparisons and exports.
-
-### Resuming a busy live endpoint
-
-Groq may return HTTP 429 when request or token limits are reached. The client backs
-off and retries. Repeating the same command with the same output path reuses
-downloaded articles and completed model batches in `requests/`. Keep that
-folder private. A partial round has no score until all three readers finish.
+- [Referee](src/crossword/play.py) restricts reader access and scores play.
+- [Policy](src/crossword/policy.py) selects clues and ranks candidates.
+- [Reflection](src/crossword/reflection.py) prepares traces and validates edits.
+- [Live experiment](src/crossword/gated.py) manages gates, comparison and finals.
+- [Offline experiment](src/crossword/experiment.py) runs the heuristic demo.

@@ -19,3 +19,11 @@ API keys, raw articles or private assessment files.
 
 See the [acceptance criteria](specs/001-news-crossword/spec.md) for the
 puzzle rules, reader constraints and evaluation protocol.
+
+## Grid construction
+
+The creator proposes answers with verbatim evidence and two clue variants.
+Python indexes candidate letters, tries ranked crossing positions and backtracks
+when a placement blocks completion. A separate scan reconstructs all horizontal
+and vertical runs and checks numbering, spelling and connectivity. Try
+`uv run pytest tests/test_grid.py -q` for a focused check.

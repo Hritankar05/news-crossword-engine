@@ -159,7 +159,7 @@ class GroqModel:
                 {"role": "user", "content": json.dumps(data, ensure_ascii=False)},
             ],
             temperature=0.0 if instructions == READ else 0.4,
-            max_completion_tokens=2500 if instructions == CREATE else 1200,
+            max_completion_tokens=2500 if instructions != READ else 1200,
             response_format={"type": "json_object"},
             reasoning_effort="low",
         )
@@ -169,7 +169,7 @@ class GroqModel:
 
     def items(self, instructions: str, data: dict) -> list[dict]:
         path = None
-        if self.cache and instructions == CREATE:
+        if self.cache and instructions != READ:
             self.cache.mkdir(parents=True, exist_ok=True)
             key = hashlib.sha256(
                 json.dumps([self.model, instructions, data]).encode()
@@ -195,7 +195,7 @@ class GroqModel:
                 continue
         raise ValueError("Groq failed to return a JSON items list twice")
 
-    def propose(self, articles: list[Article]) -> list[Candidate]:
+    def propose(self, articles: list[Article], instructions: str = CREATE) -> list[Candidate]:
         unique: dict[str, Candidate] = {}
         for start in range(0, len(articles), 3):
             batch = articles[start : start + 3]
@@ -205,7 +205,7 @@ class GroqModel:
                     for i, a in enumerate(batch)
                 ]
             }
-            for row in self.items(CREATE, payload):
+            for row in self.items(instructions, payload):
                 i = row.get("index")
                 if type(i) is not int or not 0 <= i < len(batch):
                     continue

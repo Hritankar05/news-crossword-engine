@@ -158,7 +158,17 @@ def live(
                     (a for a in articles if a.topic == topic), key=lambda a: len(a.text)
                 )
                 selected.extend(group[:3])
-            return selected, agent.propose(selected)
+            pool = agent.propose(selected)
+            if sum(len(c.answer) <= 5 for c in pool) < 6:
+                extra = agent.propose(
+                    selected,
+                    CREATE
+                    + "\nUse only short answers of 3 to 5 letters. Avoid these answers: "
+                    + ", ".join(c.answer for c in pool),
+                )
+                used = {c.answer for c in pool}
+                pool.extend(c for c in extra if c.answer not in used)
+            return selected, pool
 
         stats = run(folder, day, "live", agent.model, supply, agent.read, console.print)
         summary(stats, folder)

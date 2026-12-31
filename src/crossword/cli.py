@@ -4,20 +4,22 @@ import json
 import subprocess
 import sys
 from collections.abc import Iterator
-from contextlib import contextmanager
+from contextlib import closing, contextmanager
 from datetime import date, timedelta
 from pathlib import Path
 
 import httpx
 import typer
 from openai import APIError, APIStatusError
-from pydantic import TypeAdapter, ValidationError
+from pydantic import ValidationError
 from rich.console import Console
 
+from .calls import Calls
 from .demo import fixture, lexical_reader
-from .experiment import run, save
-from .live import CATEGORIES, CREATE, connect
-from .models import Article, Puzzle
+from .experiment import run
+from .gated import experiment
+from .live import GEMINI, connect
+from .models import Puzzle
 from .play import validate as check
 
 app = typer.Typer(no_args_is_help=True, pretty_exceptions_enable=False)
@@ -92,86 +94,30 @@ def demo(output: Path = typer.Option(Path("outputs/demo"), "--output")) -> None:
 
 @app.command()
 def probe() -> None:
-    """Test both APIs on a single sports story ten days ago, outside a current run."""
-    with errors():
-        news, agent = connect()
+    """Verify news and Gemini credentials on one development story."""
+    with errors(), closing(Calls(Path("outputs/probe"))) as calls:
+        news, creator, _ = connect(calls)
         day = date.today() - timedelta(days=10)
-        rows = news.fetch(day, "sports")
-        article = next(
-            (
-                r
-                for r in rows
-                if r.get("title")
-                and r.get("text")
-                and str(r.get("publish_date", "")).startswith(str(day))
-            ),
-            None,
-        )
-        if not article:
-            raise ValueError(f"No usable news on {day}. Check news access and date limits.")
-        console.print(f"World News API supplied news for {day}.")
-        items = agent.items(
-            CREATE,
-            {
-                "articles": [
-                    {"index": 0, "title": article["title"], "text": article["text"][:3000]}
-                ]
-            },
-        )
-        console.print(
-            f"{agent.model} returned {len(items)} proposals. No experiment state saved."
-        )
+        items = creator.propose(news.articles(day)[:1], str(day))
+        typer.echo(f"{GEMINI} returned {len(items)} grounded proposals.")
 
 
 @app.command("run")
 def live(
-    submission: str = typer.Option(
-        ..., "--submission", help="Planned submission day, YYYY-MM-DD"
-    ),
+    submission: str = typer.Option(..., "--submission", help="Submission date YYYY-MM-DD"),
     output: Path | None = typer.Option(None, "--output"),
+    checker: Path = typer.Option(
+        Path("private/check_puzzle.py"), "--checker", help="Trusted official puzzle checker"
+    ),
 ) -> None:
-    """Run five live training days and three unseen days with a frozen policy."""
+    """Train with five gates, compare on three days and validate three final boards."""
     with errors():
         day = date.fromisoformat(submission)
-        if day > date.today():
-            raise ValueError("Choose a submission day no later than today")
-        folder = output or Path("outputs") / f"live-{day}"
-        news, agent = connect()
-
-        agent.cache = folder / "requests"
-
-        def supply(d: date):
-            archive_dir = folder / "requests" / str(d)
-            agent.cache = archive_dir
-            archive_dir.mkdir(parents=True, exist_ok=True)
-            archive = archive_dir / "articles.json"
-            adapter = TypeAdapter(list[Article])
-            if archive.exists():
-                articles = adapter.validate_json(archive.read_text())
-            else:
-                articles = news.articles(d)
-                save(archive, adapter.dump_json(articles).decode())
-            # Bound context by selecting whole stories, never truncating a reader's article.
-            selected = []
-            for topic in CATEGORIES:
-                group = sorted(
-                    (a for a in articles if a.topic == topic), key=lambda a: len(a.text)
-                )
-                selected.extend(group[:3])
-            pool = agent.propose(selected)
-            if sum(len(c.answer) <= 5 for c in pool) < 6:
-                extra = agent.propose(
-                    selected,
-                    CREATE
-                    + "\nUse only short answers of 3 to 5 letters. Avoid these answers: "
-                    + ", ".join(c.answer for c in pool),
-                )
-                used = {c.answer for c in pool}
-                pool.extend(c for c in extra if c.answer not in used)
-            return selected, pool
-
-        stats = run(folder, day, "live", agent.model, supply, agent.read, console.print)
-        summary(stats, folder)
+        folder = output or Path("outputs") / f"gated-{day}"
+        if not checker.is_file():
+            raise ValueError("Provide the official checker using --checker")
+        result = experiment(folder, day, checker)
+        typer.echo(json.dumps(result, indent=2))
 
 
 @app.command()

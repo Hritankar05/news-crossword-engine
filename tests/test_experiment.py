@@ -76,8 +76,10 @@ def test_frozen_policy_and_disjoint_dates(tmp_path, monkeypatch):
 def test_cli(tmp_path: Path, monkeypatch):
     cli = CliRunner()
     monkeypatch.chdir(tmp_path)
-    for key in ("GROQ_API_KEY", "WORLD_NEWS_API_KEY"):
+    for key in ("GROQ_API_KEY", "WORLD_NEWS_API_KEY", "GEMINI_API_KEY"):
         monkeypatch.delenv(key, raising=False)
+    Path("private").mkdir()
+    Path("private/check_puzzle.py").touch()
     missing = cli.invoke(app, ["run", "--submission", "2025-01-01"])
     assert missing.exit_code and "GROQ_API_KEY" in missing.output
     result = cli.invoke(app, ["demo"])

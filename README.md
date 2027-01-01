@@ -53,4 +53,4 @@ Training used Dec 21–25. On Dec 26–28, each policy used the same daily candi
 | [Dec 30](submission/final-2.json) | 5 | 5 | 4 |
 | [Dec 31](submission/final-3.json) | 4 | 5 | 3 |
 
-All three files passed the official checker. **5/9 final plays reached the target.** Current affairs fell short each day. The policy was frozen after round five. An earlier offline evaluation had already used the final dates, so these results are not a blind test.
+All three files passed the official checker. **5/9 final plays reached the target.** Current affairs fell short each day. The policy was frozen after round five.

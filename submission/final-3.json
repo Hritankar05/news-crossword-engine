@@ -1,0 +1,244 @@
+{
+  "grid": [
+    "###P####K",
+    "#W#R####I",
+    "CARIFTA#D",
+    "#N#M##R#M",
+    "#G#A##S#A",
+    "##R#GLENN",
+    "##O###N##",
+    "##THOMAS#",
+    "##H###L##"
+  ],
+  "words": [
+    {
+      "id": "1D",
+      "direction": "down",
+      "row": 1,
+      "col": 4,
+      "answer": "PRIMA",
+      "clue": "ADÉLA's debut album, which debuted at No. 4 on the Billboard 200",
+      "topic": "entertainment",
+      "source": {
+        "title": "ADÉLA Surprise Drops Song She ‘Used to Hate’ Along With Beyoncé-Inspired Music Video: Watch",
+        "url": "https://www.billboard.com/music/music-news/adela-new-song-nasty-dirty-gross-beyonce-inspired-video-1236415616",
+        "published_date": "2026-12-31"
+      }
+    },
+    {
+      "id": "2D",
+      "direction": "down",
+      "row": 1,
+      "col": 9,
+      "answer": "KIDMAN",
+      "clue": "Australian icon named in ADÉLA's first top 10 hit",
+      "topic": "entertainment",
+      "source": {
+        "title": "ADÉLA Surprise Drops Song She ‘Used to Hate’ Along With Beyoncé-Inspired Music Video: Watch",
+        "url": "https://www.billboard.com/music/music-news/adela-new-song-nasty-dirty-gross-beyonce-inspired-video-1236415616",
+        "published_date": "2026-12-31"
+      }
+    },
+    {
+      "id": "3D",
+      "direction": "down",
+      "row": 2,
+      "col": 2,
+      "answer": "WANG",
+      "clue": "Chief AI officer who said 'Humans are so stupid' in a private discussion",
+      "topic": "current_affairs",
+      "source": {
+        "title": "Meta AI Chief Alexandr Wang Apologises After Saying 'Humans Are So Stupid' During Private AI Discussion",
+        "url": "https://www.ibtimes.co.uk/meta-ai-chief-apologises-private-ai-remarks-1842150",
+        "published_date": "2026-12-31"
+      }
+    },
+    {
+      "id": "4A",
+      "direction": "across",
+      "row": 3,
+      "col": 1,
+      "answer": "CARIFTA",
+      "clue": "Under-17 girls 4x100m relay squad that finished first with 43 points",
+      "topic": "sports",
+      "source": {
+        "title": "Team Scores",
+        "url": "https://www.thenassauguardian.com/team-scores/article_7635c354-676b-4229-abdb-734855510b25.html",
+        "published_date": "2026-12-31"
+      }
+    },
+    {
+      "id": "5D",
+      "direction": "down",
+      "row": 3,
+      "col": 7,
+      "answer": "ARSENAL",
+      "clue": "Reigning English champions who ended the year top of the Premier League",
+      "topic": "sports",
+      "source": {
+        "title": "Arsenal mbyll vitin në krye/ Kampionët e Anglisë janë të parët në Premier në 2026",
+        "url": "https://abcnews.al/arsenal-mbyll-vitin-ne-krye-kampionet-e-anglise-jane-te-paret-ne-premier-ne-2026",
+        "published_date": "2026-12-31"
+      }
+    },
+    {
+      "id": "6D",
+      "direction": "down",
+      "row": 6,
+      "col": 3,
+      "answer": "ROTH",
+      "clue": "Fix the Court's executive director who says the public deserves to know",
+      "topic": "current_affairs",
+      "source": {
+        "title": "Watchdog Says 'Public Deserves To Know' as Report Reveals Unannounced US Supreme Court Sightings",
+        "url": "https://www.ibtimes.co.uk/watchdog-says-public-deserves-know-report-reveals-unannounced-us-supreme-court-sightings-1842239",
+        "published_date": "2026-12-31"
+      }
+    },
+    {
+      "id": "7A",
+      "direction": "across",
+      "row": 6,
+      "col": 5,
+      "answer": "GLENN",
+      "clue": "Jets head coach who says he won't change who he is",
+      "topic": "sports",
+      "source": {
+        "title": "AFC Notes: Aaron Glenn, Joe Brady, Bills, Dolphins, Jets",
+        "url": "https://www.yardbarker.com/nfl/articles/afc_notes_aaron_glenn_joe_brady_bills_dolphins_jets/s1_17039_44784167",
+        "published_date": "2026-12-31"
+      }
+    },
+    {
+      "id": "8A",
+      "direction": "across",
+      "row": 8,
+      "col": 3,
+      "answer": "THOMAS",
+      "clue": "Justice who attended at least two Koch donor gatherings, per ProPublica",
+      "topic": "current_affairs",
+      "source": {
+        "title": "Watchdog Says 'Public Deserves To Know' as Report Reveals Unannounced US Supreme Court Sightings",
+        "url": "https://www.ibtimes.co.uk/watchdog-says-public-deserves-know-report-reveals-unannounced-us-supreme-court-sightings-1842239",
+        "published_date": "2026-12-31"
+      }
+    }
+  ],
+  "puzzle_id": "final-3",
+  "news_date": "2026-12-31",
+  "plays": [
+    {
+      "persona": "sports_fan",
+      "attempts": [
+        {
+          "word": "3D",
+          "guess": "WANG"
+        },
+        {
+          "word": "5D",
+          "guess": "ARSENAL"
+        },
+        {
+          "word": "7A",
+          "guess": "GLENN"
+        },
+        {
+          "word": "4A",
+          "guess": "CARIFTA"
+        },
+        {
+          "word": "1D",
+          "guess": ""
+        },
+        {
+          "word": "2D",
+          "guess": ""
+        },
+        {
+          "word": "8A",
+          "guess": ""
+        }
+      ],
+      "gave_up": true,
+      "words_solved": 4
+    },
+    {
+      "persona": "entertainment_fan",
+      "attempts": [
+        {
+          "word": "1D",
+          "guess": "PRIMA"
+        },
+        {
+          "word": "2D",
+          "guess": "KIDMAN"
+        },
+        {
+          "word": "5D",
+          "guess": "ARSENAL"
+        },
+        {
+          "word": "3D",
+          "guess": "WANG"
+        },
+        {
+          "word": "7A",
+          "guess": "GLENN"
+        },
+        {
+          "word": "4A",
+          "guess": ""
+        },
+        {
+          "word": "8A",
+          "guess": ""
+        },
+        {
+          "word": "6D",
+          "guess": ""
+        }
+      ],
+      "gave_up": false,
+      "words_solved": 5
+    },
+    {
+      "persona": "current_affairs_fan",
+      "attempts": [
+        {
+          "word": "5D",
+          "guess": "ARSENAL"
+        },
+        {
+          "word": "8A",
+          "guess": "THOMAS"
+        },
+        {
+          "word": "3D",
+          "guess": "ALEX"
+        },
+        {
+          "word": "6D",
+          "guess": "ROTH"
+        },
+        {
+          "word": "4A",
+          "guess": ""
+        },
+        {
+          "word": "7A",
+          "guess": ""
+        },
+        {
+          "word": "1D",
+          "guess": ""
+        },
+        {
+          "word": "2D",
+          "guess": ""
+        }
+      ],
+      "gave_up": false,
+      "words_solved": 3
+    }
+  ]
+}

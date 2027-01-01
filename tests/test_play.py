@@ -4,12 +4,12 @@ from hypothesis import strategies as st
 
 from crossword.models import READERS, Attempt
 from crossword.play import Suggestion, play, reading, record
-from crossword.policy import Policy, adjust, error, learn, loss
+from crossword.policy import Policy, error, loss
 
 
 @pytest.mark.parametrize("persona", list(READERS))
 def test_view_and_stop(pool, persona):
-    board = Policy().build(pool)
+    board = Policy().build(pool).board
     articles = [p.article for p in pool]
     view = reading(board, articles, persona)
     assert set(view.slots[0].model_dump()) == {"id", "length", "clue"}
@@ -26,9 +26,8 @@ def test_view_and_stop(pool, persona):
         record(persona, [*p.attempts, Attempt(word=board.words[-1].id, guess="")], board)
 
 
-def test_reset_and_policy(pool):
-    before = Policy()
-    board = before.build(pool)
+def test_reset_and_loss(pool):
+    board = Policy().build(pool).board
 
     def trace(persona, correct):
         return record(
@@ -47,15 +46,9 @@ def test_reset_and_policy(pool):
         trace("entertainment_fan", {0, 1, 2, 3}),
         trace("current_affairs_fan", set(range(8))),
     ]
-    after, feedback = learn(before, board.words, plays)
     assert loss(plays) == 3
-    assert after.specialty["sports"] == before.specialty["sports"]
-    assert after.specialty["entertainment"] > before.specialty["entertainment"]
-    assert after.specialty["current_affairs"] < before.specialty["current_affairs"]
-    assert sum(map(len, feedback.signals.values())) == 12
 
 
-@given(st.integers(min_value=0, max_value=8), st.floats(min_value=0.1, max_value=0.9))
-def test_controller_bounds(score, rate):
-    assert 0.1 <= adjust(rate, error(score)) <= 0.9
+@given(st.integers(min_value=0, max_value=8))
+def test_target_range(score):
     assert (error(score) == 0) == (score in (5, 6))

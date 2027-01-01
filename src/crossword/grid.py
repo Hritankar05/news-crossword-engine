@@ -1,10 +1,14 @@
 """Bounded crossword search. Coordinates can be negative until the board is centred."""
 
-from collections import defaultdict
-from collections.abc import Callable
+from collections import defaultdict, deque
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 
 from .models import Board, Candidate, Cell, Word
+
+
+class NoLayout(ValueError):
+    """The bounded search could not place eight distinct answers."""
 
 
 @dataclass(frozen=True)
@@ -63,25 +67,32 @@ def render(layout: list[Placement], clues: dict[str, str]) -> Board:
     return result
 
 
-def solve(
+type Priority = Callable[[Candidate, list[Candidate]], float]
+
+
+def _layouts(
     pool: list[Candidate],
-    clues: dict[str, str],
-    priority: Callable[[Candidate, list[Candidate]], float],
-    budget: int = 3500,
-) -> Board:
-    """Index potential intersections by letter and try the highest-ranked fits first."""
+    seeds: list[Candidate],
+    priority: Priority,
+    per_seed_budget: int,
+    global_budget: int,
+    interleave: bool,
+) -> Iterator[list[Placement]]:
+    """Resume each seed's bounded DFS in turn to avoid exhausting one layout family."""
     index: dict[str, list[tuple[Candidate, int]]] = defaultdict(list)
     for item in pool:
         for i, ch in enumerate(item.answer):
             index[ch].append((item, i))
     nodes = 0
 
-    def search(layout: list[Placement], limit: int) -> list[Placement] | None:
+    def search(layout: list[Placement], visits: list[int]) -> Iterator[list[Placement]]:
         nonlocal nodes
         if len(layout) == 8:
-            return layout
-        if nodes >= limit:
-            return None
+            yield layout
+            return
+        if nodes >= global_budget or visits[0] >= per_seed_budget:
+            return
+        visits[0] += 1
         nodes += 1
         chosen = [p.item for p in layout]
         used = {item.answer for item in chosen}
@@ -123,22 +134,88 @@ def solve(
                     score = priority(item, chosen) + 0.35 * crossings
                     options.append((score, Placement(item, cells)))
         for _, option in sorted(options, key=lambda pair: -pair[0]):
-            if nodes >= limit:
+            if nodes >= global_budget or visits[0] >= per_seed_budget:
                 break
-            found = search([*layout, option], limit)
-            if found:
-                return found
-        return None
+            yield from search([*layout, option], visits)
 
+    searches = deque(
+        search([Placement(seed, tuple((0, i) for i in range(len(seed.answer))))], [0])
+        for seed in seeds
+    )
+    while searches and nodes < global_budget:
+        branch = searches.popleft()
+        layout = next(branch, None)
+        if layout is not None:
+            yield layout
+            if interleave:
+                searches.append(branch)
+
+
+def solve(
+    pool: list[Candidate], clues: dict[str, str], priority: Priority, budget: int = 3500
+) -> Board:
+    """Single-result search used by the original offline demo and as a fallback."""
     seeds = sorted(pool, key=lambda item: -(priority(item, []) + 0.08 * len(item.answer)))
-    for seed in seeds:
-        if nodes >= budget:
-            break
-        start = Placement(seed, tuple((0, i) for i in range(len(seed.answer))))
-        result = search([start], min(nodes + 150, budget))
-        if result:
-            return render(result, clues)
-    raise ValueError(f"No connected eight-word layout in {nodes} nodes. Try a larger pool.")
+    layout = next(_layouts(pool, seeds, priority, 150, budget, False), None)
+    if not layout:
+        raise NoLayout("No connected eight-word layout within search budget.")
+    return render(layout, clues)
+
+
+def solve_many(
+    candidates: list[Candidate],
+    max_boards: int = 40,
+    per_seed_budget: int = 100,
+    global_budget: int = 4500,
+) -> list[Board]:
+    """Collect distinct layouts. Clues are placeholders until tier optimization."""
+    if min(max_boards, per_seed_budget, global_budget) < 1:
+        raise ValueError("Board and search budgets must be positive")
+    groups: dict[tuple[str, bool], deque[Candidate]] = defaultdict(deque)
+    clues = {c.answer: c.direct for c in candidates}
+    if len(clues) < 8:
+        raise NoLayout("No connected eight-word layout with fewer than eight answers")
+    for candidate in candidates:
+        groups[candidate.article.topic, candidate.headline].append(candidate)
+    seeds: list[Candidate] = []
+    while any(groups.values()):
+        seeds.extend(group.popleft() for group in groups.values() if group)
+
+    # Vary the preferred headline mix across seeds. No learned parameters here.
+    targets = {s.answer: (0.25, 0.5, 0.75)[i % 3] for i, s in enumerate(seeds)}
+    headline = {c.answer: c.headline for c in candidates}
+
+    def priority(item: Candidate, chosen: list[Candidate]) -> float:
+        used = sum(c.article.topic == item.article.topic for c in chosen)
+        repeated = any(c.article.source.url == item.article.source.url for c in chosen)
+        target = targets[chosen[0].answer] if chosen else 0.5
+        gap = target * (len(chosen) + 1) - sum(headline[c.answer] for c in chosen)
+        # Keep the bounded search supplied with balanced layouts, even at extreme
+        # headline targets. Sparse pools can still use a fourth word from a topic.
+        balance = 1.5 * ((used < 2) - (used >= 3)) if item.article.topic != "other" else -3.0
+        return (
+            balance
+            - 0.45 * used
+            - repeated
+            + (gap - 0.5) * (1 if headline[item.answer] else -1)
+        )
+
+    boards: dict[tuple[str, ...], Board] = {}
+    for layout in _layouts(candidates, seeds, priority, per_seed_budget, global_budget, True):
+        board = render(layout, clues)
+        boards.setdefault(tuple(board.grid), board)
+        if len(boards) >= max_boards:
+            return list(boards.values())
+
+    # A different seed ordering and the original 150-node allowance can rescue sparse pools.
+    try:
+        fallback = solve(candidates, clues, lambda item, chosen: 0.0)
+    except ValueError:
+        if not boards:
+            raise
+    else:
+        boards.setdefault(tuple(fallback.grid), fallback)
+    return list(boards.values())
 
 
 def validate_board(board: Board) -> None:

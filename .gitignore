@@ -15,3 +15,5 @@ build/
 outputs/
 *.sqlite*
 private/
+*.db
+*.py[cod]

@@ -1,0 +1,248 @@
+{
+  "grid": [
+    "########I",
+    "##C#####R",
+    "SPAM#RAYA",
+    "##R##E##N",
+    "MUSETTI##",
+    "E##V#U###",
+    "N##E#R###",
+    "D##N#N###",
+    "###T#####"
+  ],
+  "words": [
+    {
+      "id": "1D",
+      "direction": "down",
+      "row": 1,
+      "col": 9,
+      "answer": "IRAN",
+      "clue": "Abbas Araghchi's country, warning a new US attack would threaten the whole region",
+      "topic": "current_affairs",
+      "source": {
+        "title": "Iran ready for renewed war, foreign minister says, as US mulls further strikes",
+        "url": "https://www.morningstaronline.co.uk/article/iran-ready-renewed-war-foreign-minister-us-mulls-further-strikes",
+        "published_date": "2026-12-30"
+      }
+    },
+    {
+      "id": "2D",
+      "direction": "down",
+      "row": 2,
+      "col": 3,
+      "answer": "CARS",
+      "clue": "Headline vehicles barred from US import for 15 years by the new law",
+      "topic": "current_affairs",
+      "source": {
+        "title": "Trump signs 15-year ban on importing Chinese cars",
+        "url": "https://www.morningstaronline.co.uk/article/trump-signs-15-year-ban-importing-chinese-cars",
+        "published_date": "2026-12-30"
+      }
+    },
+    {
+      "id": "3A",
+      "direction": "across",
+      "row": 3,
+      "col": 1,
+      "answer": "SPAM",
+      "clue": "Category of email the surprised honouree initially distrusted",
+      "topic": "sports",
+      "source": {
+        "title": "Kane Williamson becomes second New Zealand cricketer to receive knighthood",
+        "url": "https://telanganatoday.com/kane-williamson-becomes-second-new-zealand-cricketer-to-receive-knighthood",
+        "published_date": "2026-12-30"
+      }
+    },
+    {
+      "id": "4A",
+      "direction": "across",
+      "row": 3,
+      "col": 6,
+      "answer": "RAYA",
+      "clue": "Goalkeeper whose 70-yard throw sent Havertz clear",
+      "topic": "sports",
+      "source": {
+        "title": "Arsenal beat Fulham to extend Premier League lead to six points",
+        "url": "https://telanganatoday.com/arsenal-beat-fulham-to-extend-premier-league-lead-to-six-points",
+        "published_date": "2026-12-30"
+      }
+    },
+    {
+      "id": "4D",
+      "direction": "down",
+      "row": 3,
+      "col": 6,
+      "answer": "RETURN",
+      "clue": "What Donnaleigh has confirmed for PC Heywood in 2027",
+      "topic": "entertainment",
+      "source": {
+        "title": "Coronation Street star confirms much-welcomed return in 2027 and fans 'can't wait'",
+        "url": "https://www.manchestereveningnews.co.uk/news/tv/coronation-street-star-confirms-much-35119420",
+        "published_date": "2026-12-30"
+      }
+    },
+    {
+      "id": "5A",
+      "direction": "across",
+      "row": 5,
+      "col": 1,
+      "answer": "MUSETTI",
+      "clue": "Italian ranked 27th who beat the Serbian in three sets",
+      "topic": "sports",
+      "source": {
+        "title": "Musetti defeats Djokovic in deciding-set tiebreak to win Riyadh title",
+        "url": "https://telanganatoday.com/musetti-defeats-djokovic-in-deciding-set-tiebreak-to-win-riyadh-title",
+        "published_date": "2026-12-30"
+      }
+    },
+    {
+      "id": "5D",
+      "direction": "down",
+      "row": 5,
+      "col": 1,
+      "answer": "MEND",
+      "clue": "His recovering state, per the wife who mentions his new marijuana prescription",
+      "topic": "entertainment",
+      "source": {
+        "title": "Chevy Chase, 83, cancels National Lampoon appearance as he shares new health update",
+        "url": "https://www.nine.com.au/entertainment/celebrity/chevy-chase-cancels-national-lampoon-apperance-health-update-20261230-p61pcs.html",
+        "published_date": "2026-12-30"
+      }
+    },
+    {
+      "id": "6D",
+      "direction": "down",
+      "row": 5,
+      "col": 4,
+      "answer": "EVENT",
+      "clue": "Affair organisers insist was merely an 'oversight' in its misleading advert",
+      "topic": "current_affairs",
+      "source": {
+        "title": "Sturgeon in hot water with police (again)",
+        "url": "https://spectator.com/article/sturgeon-in-hot-water-with-police-again",
+        "published_date": "2026-12-30"
+      }
+    }
+  ],
+  "puzzle_id": "final-2",
+  "news_date": "2026-12-30",
+  "plays": [
+    {
+      "persona": "sports_fan",
+      "attempts": [
+        {
+          "word": "1D",
+          "guess": "IRAN"
+        },
+        {
+          "word": "4A",
+          "guess": "RAYA"
+        },
+        {
+          "word": "2D",
+          "guess": "CARS"
+        },
+        {
+          "word": "3A",
+          "guess": "SPAM"
+        },
+        {
+          "word": "5A",
+          "guess": "MUSETTI"
+        },
+        {
+          "word": "4D",
+          "guess": ""
+        },
+        {
+          "word": "5D",
+          "guess": ""
+        },
+        {
+          "word": "6D",
+          "guess": ""
+        }
+      ],
+      "gave_up": true,
+      "words_solved": 5
+    },
+    {
+      "persona": "entertainment_fan",
+      "attempts": [
+        {
+          "word": "1D",
+          "guess": "IRAN"
+        },
+        {
+          "word": "2D",
+          "guess": "CARS"
+        },
+        {
+          "word": "5A",
+          "guess": "MUSETTI"
+        },
+        {
+          "word": "4D",
+          "guess": "RETURN"
+        },
+        {
+          "word": "5D",
+          "guess": "MEND"
+        },
+        {
+          "word": "4A",
+          "guess": ""
+        },
+        {
+          "word": "3A",
+          "guess": ""
+        },
+        {
+          "word": "6D",
+          "guess": ""
+        }
+      ],
+      "gave_up": false,
+      "words_solved": 5
+    },
+    {
+      "persona": "current_affairs_fan",
+      "attempts": [
+        {
+          "word": "1D",
+          "guess": "IRAN"
+        },
+        {
+          "word": "2D",
+          "guess": "CARS"
+        },
+        {
+          "word": "5A",
+          "guess": "MUSETTI"
+        },
+        {
+          "word": "6D",
+          "guess": "EVENT"
+        },
+        {
+          "word": "3A",
+          "guess": ""
+        },
+        {
+          "word": "4A",
+          "guess": ""
+        },
+        {
+          "word": "4D",
+          "guess": ""
+        },
+        {
+          "word": "5D",
+          "guess": ""
+        }
+      ],
+      "gave_up": false,
+      "words_solved": 4
+    }
+  ]
+}

@@ -1,12 +1,14 @@
 """CLI for offline exercises, live experiments and independent file checks."""
 
 import json
+import re
 import subprocess
 import sys
 from collections.abc import Iterator
 from contextlib import closing, contextmanager
-from datetime import date, timedelta
+from datetime import date
 from pathlib import Path
+from uuid import uuid4
 
 import httpx
 import typer
@@ -15,12 +17,12 @@ from pydantic import ValidationError
 from rich.console import Console
 
 from .calls import Calls
-from .demo import fixture, lexical_reader
-from .experiment import run
-from .gated import experiment
-from .live import GEMINI, connect
+from .demo import fixture
+from .live import CREATE, connect
 from .models import Puzzle
+from .play import Reading, Slot
 from .play import validate as check
+from .runner import experiment
 
 app = typer.Typer(no_args_is_help=True, pretty_exceptions_enable=False)
 console = Console(highlight=False)
@@ -66,13 +68,6 @@ def errors() -> Iterator[None]:
     raise typer.Exit(1)
 
 
-def summary(data: dict, output: Path) -> None:
-    console.print(
-        f"Training loss {data['training_loss']} vs baseline {data['baseline_loss']} (lower is better)"
-    )
-    console.print(f"Final plays in target: {data['final_in_target']}/9. Outputs: {output}")
-
-
 @app.command()
 def demo(output: Path = typer.Option(Path("outputs/demo"), "--output")) -> None:
     """Run a deterministic fictional experiment without provider credentials."""
@@ -80,44 +75,99 @@ def demo(output: Path = typer.Option(Path("outputs/demo"), "--output")) -> None:
         console.print(
             "[yellow]DEMO | Fictional news and lexical guesses. Never submit these files.[/yellow]"
         )
-        stats = run(
-            output,
-            date(2026, 1, 9),
-            "demo",
-            "lexical-v1",
-            fixture,
-            lexical_reader,
-            console.print,
-        )
-        summary(stats, output)
+        stats = experiment(output, date(2026, 1, 9), None, demo=True)
+        console.print(f"Final plays in target: {stats['final_in_target']}/9. Outputs: {output}")
 
 
 @app.command()
-def probe() -> None:
-    """Verify news and Gemini credentials on one development story."""
-    with errors(), closing(Calls(Path("outputs/probe"))) as calls:
-        news, creator, _ = connect(calls)
-        day = date.today() - timedelta(days=10)
-        items = creator.propose(news.articles(day)[:1], str(day))
-        typer.echo(f"{GEMINI} returned {len(items)} grounded proposals.")
+def probe(
+    model: str | None = typer.Option(None, "--player-model"),
+    creator_model: str | None = typer.Option(None, "--creator-model"),
+) -> None:
+    """One short, uncached request per model using a fictional story. No news quota."""
+    with errors(), closing(Calls(Path("outputs/probe"), max_attempts=1)) as calls:
+        _, creator, player = connect(
+            calls,
+            model,
+            require_news=False,
+            creator_model=creator_model,
+        )
+        trial = "probe-" + uuid4().hex
+        story = fixture(date(2026, 1, 1))[0][0]
+        instructions = CREATE.replace("propose 4 different", "propose 1").replace(
+            "Aim for two short answers (3-5 letters) per story.", "Return one item."
+        )
+        item = creator.propose([story], trial, instructions)[0]
+        probe_reply(calls, trial)
+        view = Reading(
+            persona="sports_fan",
+            news=[story.source.title + "\n" + story.text],
+            slots=[Slot(id="1A", clue=item.direct, length=len(item.answer))],
+        )
+        guesses = player.read(view, trial)
+        raw = probe_reply(calls, f"{trial}-{view.persona}")
+        options = json.loads(raw)["items"][0]["options"]
+        if not guesses[0].options or any(
+            not isinstance(option, str)
+            or len(option) != view.slots[0].length
+            or not re.fullmatch("[A-Za-z]+", option)
+            for option in options
+        ):
+            raise ValueError("Cohere probe returned empty or invalid-length guesses.")
+        typer.echo(f"{creator.model} and {player.model} returned valid responses.")
+
+
+def probe_reply(calls: Calls, trial: str) -> str:
+    finish, reply = calls.db.execute(
+        "SELECT finish_reason,response FROM calls WHERE trial=? AND status='ok'",
+        (trial,),
+    ).fetchone()
+    if finish not in ("stop", "STOP"):
+        raise ValueError(f"Probe returned unexpected finish_reason={finish!r} during {trial}.")
+    return json.loads(reply)
 
 
 @app.command("run")
 def live(
+    compare_trials: int = typer.Option(1, "--compare-trials", min=1),
+    model: str | None = typer.Option(None, "--player-model"),
+    creator_model: str | None = typer.Option(None, "--creator-model"),
     submission: str = typer.Option(..., "--submission", help="Submission date YYYY-MM-DD"),
     output: Path | None = typer.Option(None, "--output"),
     checker: Path = typer.Option(
         Path("private/check_puzzle.py"), "--checker", help="Trusted official puzzle checker"
     ),
 ) -> None:
-    """Train with five gates, compare on three days and validate three final boards."""
+    """Train on five days, compare on three days and validate three final boards."""
     with errors():
         day = date.fromisoformat(submission)
-        folder = output or Path("outputs") / f"gated-{day}"
+        folder = output or Path("outputs") / f"calibrated-{day}-freemodel"
         if not checker.is_file():
             raise ValueError("Provide the official checker using --checker")
-        result = experiment(folder, day, checker)
-        typer.echo(json.dumps(result, indent=2))
+        result = experiment(
+            folder,
+            day,
+            checker,
+            compare_trials=compare_trials,
+            model=model,
+            creator_model=creator_model,
+        )
+        typer.echo(
+            json.dumps(
+                {
+                    k: result[k]
+                    for k in (
+                        "initial_mean",
+                        "final_mean",
+                        "improved",
+                        "final_in_target",
+                        "usage",
+                    )
+                },
+                indent=2,
+            )
+        )
+        typer.echo(f"Report saved to {folder / 'report.md'}")
 
 
 @app.command()

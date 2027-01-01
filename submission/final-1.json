@@ -1,0 +1,248 @@
+{
+  "grid": [
+    "V#C###A##",
+    "E#O###I#S",
+    "N#U#M#F#A",
+    "K#G#CHOIR",
+    "A#A#C#S#O",
+    "T#R#A###N",
+    "E#SAREB#G",
+    "S###T####",
+    "HOLLYWOOD"
+  ],
+  "words": [
+    {
+      "id": "1D",
+      "direction": "down",
+      "row": 1,
+      "col": 1,
+      "answer": "VENKATESH",
+      "clue": "Ranked 45th, the 20-year-old finished the World Rapid undefeated",
+      "topic": "sports",
+      "source": {
+        "title": "Benalmádena chess club player beats Magnus Carlsen to become new world rapid chess champion",
+        "url": "https://www.surinenglish.com/lifestyle/pranav-venkatesh-from-20261229000500-nt.html",
+        "published_date": "2026-12-29"
+      }
+    },
+    {
+      "id": "2D",
+      "direction": "down",
+      "row": 1,
+      "col": 3,
+      "answer": "COUGARS",
+      "clue": "No. 3 team that forced 16 turnovers in a 95-58 rout",
+      "topic": "sports",
+      "source": {
+        "title": "Chase McCarty’s career-high 28 points on 7 3’s leads No. 3 Houston to 95-58 win over Islanders",
+        "url": "https://www.nbcsports.com/mens-college-basketball/news/chase-mccartys-career-high-28-points-on-7-3s-leads-no-3-houston-to-95-58-win-over-islanders",
+        "published_date": "2026-12-29"
+      }
+    },
+    {
+      "id": "3D",
+      "direction": "down",
+      "row": 1,
+      "col": 7,
+      "answer": "AIFOS",
+      "clue": "Collapsed developer whose liquidation sent 26 Añoreta homes to auction",
+      "topic": "current_affairs",
+      "source": {
+        "title": "Eighteen of the 26 properties up for auction in Rincón de la Victoria due to Aifos debts have been bought",
+        "url": "https://www.surinenglish.com/malaga/axarquia/properties-auctioned-rincon-20261229000500-nt.html",
+        "published_date": "2026-12-29"
+      }
+    },
+    {
+      "id": "4D",
+      "direction": "down",
+      "row": 2,
+      "col": 9,
+      "answer": "SARONG",
+      "clue": "Garment Siddharth got to dance in while working with wife Aditi Rao Hydari",
+      "topic": "entertainment",
+      "source": {
+        "title": "'Curious What Lies Ahead For Me In Hollywood'",
+        "url": "https://www.rediff.com/movies/report/siddharth-curious-what-lies-ahead-for-me-in-hollywood/20261229.htm",
+        "published_date": "2026-12-29"
+      }
+    },
+    {
+      "id": "5D",
+      "direction": "down",
+      "row": 3,
+      "col": 5,
+      "answer": "MCCARTY",
+      "clue": "Houston guard with a career-high 28 points and seven 3-pointers",
+      "topic": "sports",
+      "source": {
+        "title": "Chase McCarty’s career-high 28 points on 7 3’s leads No. 3 Houston to 95-58 win over Islanders",
+        "url": "https://www.nbcsports.com/mens-college-basketball/news/chase-mccartys-career-high-28-points-on-7-3s-leads-no-3-houston-to-95-58-win-over-islanders",
+        "published_date": "2026-12-29"
+      }
+    },
+    {
+      "id": "6A",
+      "direction": "across",
+      "row": 4,
+      "col": 5,
+      "answer": "CHOIR",
+      "clue": "Singers who performed with a small orchestra at morning Mass",
+      "topic": "entertainment",
+      "source": {
+        "title": "Rick Steves’ Europe: A well-organized day in Salzburg",
+        "url": "https://omaha.com/life-entertainment/nation-world/travel/article_55625875-7623-5570-8251-f21ccb2fd5e4.html",
+        "published_date": "2026-12-29"
+      }
+    },
+    {
+      "id": "7A",
+      "direction": "across",
+      "row": 7,
+      "col": 3,
+      "answer": "SAREB",
+      "clue": "State-owned bad bank that submitted the top bids for 18 properties",
+      "topic": "current_affairs",
+      "source": {
+        "title": "Eighteen of the 26 properties up for auction in Rincón de la Victoria due to Aifos debts have been bought",
+        "url": "https://www.surinenglish.com/malaga/axarquia/properties-auctioned-rincon-20261229000500-nt.html",
+        "published_date": "2026-12-29"
+      }
+    },
+    {
+      "id": "8A",
+      "direction": "across",
+      "row": 9,
+      "col": 1,
+      "answer": "HOLLYWOOD",
+      "clue": "Where Unaccustomed Earth star Siddharth is curious about what lies ahead for him",
+      "topic": "entertainment",
+      "source": {
+        "title": "'Curious What Lies Ahead For Me In Hollywood'",
+        "url": "https://www.rediff.com/movies/report/siddharth-curious-what-lies-ahead-for-me-in-hollywood/20261229.htm",
+        "published_date": "2026-12-29"
+      }
+    }
+  ],
+  "puzzle_id": "final-1",
+  "news_date": "2026-12-29",
+  "plays": [
+    {
+      "persona": "sports_fan",
+      "attempts": [
+        {
+          "word": "1D",
+          "guess": "VENKATESH"
+        },
+        {
+          "word": "2D",
+          "guess": "COUGARS"
+        },
+        {
+          "word": "5D",
+          "guess": "MCCARTY"
+        },
+        {
+          "word": "8A",
+          "guess": "HOLLYWOOD"
+        },
+        {
+          "word": "3D",
+          "guess": "AIFOS"
+        },
+        {
+          "word": "6A",
+          "guess": ""
+        },
+        {
+          "word": "7A",
+          "guess": ""
+        },
+        {
+          "word": "4D",
+          "guess": ""
+        }
+      ],
+      "gave_up": true,
+      "words_solved": 5
+    },
+    {
+      "persona": "entertainment_fan",
+      "attempts": [
+        {
+          "word": "2D",
+          "guess": "HOUSTON"
+        },
+        {
+          "word": "4D",
+          "guess": "SARONG"
+        },
+        {
+          "word": "8A",
+          "guess": "HOLLYWOOD"
+        },
+        {
+          "word": "5D",
+          "guess": "MCCARTY"
+        },
+        {
+          "word": "3D",
+          "guess": "AIFOS"
+        },
+        {
+          "word": "6A",
+          "guess": "CHOIR"
+        },
+        {
+          "word": "1D",
+          "guess": ""
+        },
+        {
+          "word": "7A",
+          "guess": ""
+        }
+      ],
+      "gave_up": false,
+      "words_solved": 5
+    },
+    {
+      "persona": "current_affairs_fan",
+      "attempts": [
+        {
+          "word": "2D",
+          "guess": "HOUSTON"
+        },
+        {
+          "word": "3D",
+          "guess": "AIFOS"
+        },
+        {
+          "word": "5D",
+          "guess": "MCCARTY"
+        },
+        {
+          "word": "7A",
+          "guess": "SAREB"
+        },
+        {
+          "word": "8A",
+          "guess": "HOLLYWOOD"
+        },
+        {
+          "word": "6A",
+          "guess": ""
+        },
+        {
+          "word": "1D",
+          "guess": ""
+        },
+        {
+          "word": "4D",
+          "guess": ""
+        }
+      ],
+      "gave_up": false,
+      "words_solved": 4
+    }
+  ]
+}

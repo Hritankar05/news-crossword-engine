@@ -9,8 +9,7 @@ from crossword.calls import Calls, wait_time
 from crossword.live import (
     MODEL,
     NEWS_URL,
-    Gemini,
-    GroqModel,
+    CohereModel,
     News,
     parse_candidates,
     parse_guesses,
@@ -59,10 +58,14 @@ def test_collect_full_articles_and_filter_dates(tmp_path, monkeypatch):
 
 
 @respx.mock
-def test_real_sdk_contract_and_private_view(pool, tmp_path):
-    view = reading(Policy().build(pool), [c.article for c in pool], "sports_fan")
-    payload = {"items": [{"word": s.id, "confidence": 0.0, "options": []} for s in view.slots]}
-    route = respx.post("https://api.groq.com/openai/v1/chat/completions").respond(
+def test_real_sdk_contract_and_private_view(pool, tmp_path, monkeypatch):
+    waits: list[float] = []
+    monkeypatch.setattr("crossword.calls.time.sleep", waits.append)
+    view = reading(Policy().build(pool).board, [c.article for c in pool], "sports_fan")
+    payload: dict = {
+        "items": [{"word": s.id, "confidence": 0.0, "options": []} for s in view.slots]
+    }
+    route = respx.post("https://api.cohere.ai/compatibility/v1/chat/completions").respond(
         200,
         json={
             "id": "chat",
@@ -78,14 +81,17 @@ def test_real_sdk_contract_and_private_view(pool, tmp_path):
             ],
         },
     )
-    client = GroqModel("test", Calls(tmp_path))
+    client = CohereModel("test", Calls(tmp_path))
     assert len(client.read(view, "play-1")) == 8
     assert len(client.read(view, "play-1")) == 8
     assert len(client.read(view, "play-2")) == 8
     assert route.call_count == 2
     body = json.loads(route.calls[0].request.content)
-    assert body["model"] == "openai/gpt-oss-120b"
-    assert body["reasoning_effort"] == "low"
+    assert body["model"] == "command-a-03-2025"
+    assert "reasoning_effort" not in body and "max_completion_tokens" not in body
+    assert body["temperature"] == 0.0 and body["max_tokens"] == 1200
+    assert body["response_format"] == {"type": "json_object"}
+    assert len(waits) == 1 and 0 < waits[0] <= 3.5
     assert route.calls[0].request.headers["Authorization"] == "Bearer test"
     assert len(body["messages"]) == 2
     assert json.loads(body["messages"][1]["content"]) == view.model_dump()
@@ -94,7 +100,7 @@ def test_real_sdk_contract_and_private_view(pool, tmp_path):
 def test_proposals_reject_inventions(pool, monkeypatch):
 
     def reply(prompt, data):
-        rows = [
+        rows: list[dict] = [
             {"index": -1},
             {
                 "index": 0,
@@ -108,6 +114,7 @@ def test_proposals_reject_inventions(pool, monkeypatch):
             rows.append(
                 {
                     "index": a["index"],
+                    "topic": "sports",
                     "answer": a["title"].split()[0],
                     "evidence": "..." + a["title"] + "...",
                     "direct": "Direct",
@@ -126,7 +133,7 @@ def test_proposals_reject_inventions(pool, monkeypatch):
 
 def test_bad_backup_does_not_discard_primary_guess(pool, monkeypatch):
 
-    view = reading(Policy().build(pool), [c.article for c in pool], "sports_fan")
+    view = reading(Policy().build(pool).board, [c.article for c in pool], "sports_fan")
     rows = [
         {"word": s.id, "options": ["x", "y" * s.length, ""], "confidence": 0.75}
         for s in view.slots
@@ -139,22 +146,8 @@ def test_bad_backup_does_not_discard_primary_guess(pool, monkeypatch):
         parse_guesses(view, json.dumps({"items": rows}))
 
 
-def test_probe_does_not_create_experiment(tmp_path, monkeypatch, pool):
-    from typer.testing import CliRunner
-
-    from crossword.cli import app
-
-    monkeypatch.chdir(tmp_path)
-    for key in ("GROQ_API_KEY", "GEMINI_API_KEY", "WORLD_NEWS_API_KEY"):
-        monkeypatch.setenv(key, "test")
-    monkeypatch.setattr(News, "articles", lambda *args: [pool[0].article])
-    monkeypatch.setattr(Gemini, "propose", lambda *args: pool)
-    assert CliRunner().invoke(app, ["probe"]).exit_code == 0
-    assert not (tmp_path / "outputs/probe/run.json").exists()
-
-
 def test_retry_quota_and_cache(tmp_path, monkeypatch):
-    waits = []
+    waits: list[float] = []
     monkeypatch.setattr("crossword.calls.time.sleep", waits.append)
     calls = Calls(tmp_path)
 
@@ -172,12 +165,106 @@ def test_retry_quota_and_cache(tmp_path, monkeypatch):
         return "ok", {"input": 11, "output": 4, "total": 15}
 
     for _ in range(2):
-        assert calls.call("Groq", MODEL, "player", "first", {}, send, str) == "ok"
+        assert (
+            calls.call("World News API", "search-news", "news", "first", {}, send, str) == "ok"
+        )
     assert waits == [2.5]
     assert wait_time(httpx.Response(429), 2) > wait_time(httpx.Response(429), 1)
     with pytest.raises(ValueError, match="daily quota"):
-        calls.call("Groq", MODEL, "player", "second", {}, lambda: fail("tokens per day"), str)
+        calls.call("Cohere", MODEL, "player", "second", {}, lambda: fail("tokens per day"), str)
     rows = [json.loads(line) for line in (tmp_path / "calls.jsonl").read_text().splitlines()]
     assert [r["attempt"] for r in rows] == [1, 2, 1]
     assert rows[1]["total_tokens"] == 15
     assert rows[-1]["status"] == "http_429"
+
+
+def test_pacing_includes_retries_and_skips_cached_calls(tmp_path, monkeypatch):
+    clock = [100.0]
+    starts: list[float] = []
+    monkeypatch.setattr("crossword.calls.time.monotonic", lambda: clock[0])
+    monkeypatch.setattr(
+        "crossword.calls.time.sleep", lambda n: clock.__setitem__(0, clock[0] + n)
+    )
+    calls = Calls(tmp_path)
+
+    def send():
+        starts.append(clock[0])
+        if len(starts) == 1:
+            httpx.Response(
+                429,
+                headers={"retry-after": "1"},
+                request=httpx.Request("POST", "https://example.org"),
+            ).raise_for_status()
+        return "ok", {}
+
+    for trial in ("a", "a", "b"):
+        calls.call("Cohere", MODEL, "player", trial, {}, send, str)
+    assert starts == [100, 103.5, 107]
+
+
+@pytest.mark.parametrize(
+    ("code", "body", "reason"),
+    [
+        (401, "bad credential", "401"),
+        (429, "Trial API requests per month exhausted", "monthly trial quota"),
+    ],
+)
+def test_stop_immediately(tmp_path, code, body, reason):
+    def send():
+        httpx.Response(
+            code, text=body, request=httpx.Request("POST", "https://example.org")
+        ).raise_for_status()
+
+    calls = Calls(tmp_path)
+    with pytest.raises(ValueError, match=reason):
+        calls.call("Cohere", MODEL, "player", "a", {}, send, str)
+    assert len((tmp_path / "calls.jsonl").read_text().splitlines()) == 1
+
+
+def test_semantic_topic(pool):
+    c = pool[0]
+    row = {"index": 0, "topic": "entertainment", **c.model_dump(exclude={"article"})}
+    got = parse_candidates([c.article], json.dumps({"items": [row]}))
+    assert got[0].article.topic == "entertainment"
+    assert c.article.topic == "sports"
+    with pytest.raises(ValueError):
+        parse_candidates([c.article], json.dumps({"items": [row, {**row, "topic": "sports"}]}))
+
+
+def test_news_hygiene_and_corrected_reader_access(pool, tmp_path):
+    from crossword.live import CATEGORIES, FreeModelCreator, News
+    from crossword.runner import make_pool
+
+    articles: list = []
+    for topic in CATEGORIES:
+        lengths = (
+            [210, 350, 1501, 1460, 2400, 6000] if topic != "sports" else [250, 390, 1500, 4100]
+        )
+        for size in lengths:
+            c = pool[len(articles)]
+            articles.append(c.article.model_copy(update={"topic": topic, "text": "X" * size}))
+
+    class Source(News):
+        def articles(self, day):
+            return articles
+
+    class Editor(FreeModelCreator):
+        def __init__(self):
+            self.offset = 0
+
+        def propose(self, articles, trial, instructions=""):
+            expected = [1500, 390, 250] if self.offset == 0 else [1501, 1460, 2400]
+            assert [len(a.text) for a in articles] == expected
+            results = []
+            for article in articles:
+                if self.offset == 0:
+                    article = article.model_copy(update={"topic": "entertainment"})
+                results.append(pool[self.offset].model_copy(update={"article": article}))
+                self.offset += 1
+            return results
+
+    selected, items = make_pool(Source("test", Calls(tmp_path)), Editor(), date(2026, 1, 1))
+    board = Policy().build(pool).board
+    assert items[0].article == selected[0]
+    assert "\n" not in reading(board, selected, "sports_fan").news[0]
+    assert "\n" in reading(board, selected, "entertainment_fan").news[0]

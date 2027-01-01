@@ -1,0 +1,59 @@
+{
+  "regimes": {
+    "full_access": {
+      "alpha": 39.0,
+      "beta": 3.0
+    },
+    "headline_only": {
+      "alpha": 35.0,
+      "beta": 1.0
+    },
+    "unseen": {
+      "alpha": 10.0,
+      "beta": 36.0
+    }
+  },
+  "tier_stats": {
+    "full_access": {
+      "direct": {
+        "attempts": 37,
+        "hits": 36
+      },
+      "indirect": {
+        "attempts": 3,
+        "hits": 2
+      }
+    },
+    "headline_only": {
+      "direct": {
+        "attempts": 32,
+        "hits": 32
+      },
+      "indirect": {
+        "attempts": 2,
+        "hits": 2
+      }
+    },
+    "unseen": {
+      "direct": {
+        "attempts": 40,
+        "hits": 8
+      },
+      "indirect": {
+        "attempts": 4,
+        "hits": 1
+      }
+    }
+  },
+  "direct_delta": 0.07853322072072075,
+  "persona_attempts": {
+    "sports_fan": 39,
+    "entertainment_fan": 39,
+    "current_affairs_fan": 40
+  },
+  "persona_bias": {
+    "sports_fan": -0.01174780990557843,
+    "entertainment_fan": -0.023615196731324107,
+    "current_affairs_fan": -0.02962746817148452
+  }
+}
